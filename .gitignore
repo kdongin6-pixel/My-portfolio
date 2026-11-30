@@ -1,0 +1,24 @@
+# Images — do not commit personal photos
+*.jpg
+*.jpeg
+*.png
+*.gif
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# 앱 아이콘은 예외 (PWA 필수)
+!icons/*.png
+
+# Secrets and credentials - never commit
+.env*
+.secrets/
+*.pem
+*.key
+*secret*.json
+gas-agent.json
+credentials*.json
+service-account*.json
+.clasp.json
+.clasprc.json
