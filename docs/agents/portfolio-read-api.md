@@ -70,6 +70,22 @@ Content-Type: application/json
 `savedAt`(시트에 저장된 시각)과 `appData.updatedAt`을 비교하면 스냅샷 기준일
 신선도를 판정할 수 있다.
 
+### 종목별 "어제 대비 변동" 계산 규칙 (브리핑 필수)
+
+`byStock[이름]`의 오늘−어제 차이에는 **매수·매도로 생긴 금액이 섞여 있다.**
+그대로 상승/하락으로 쓰면 안 된다(전량 매도 종목이 "상승 1위"로 나온 사례).
+스냅샷에 `flowByStock`(종목별 순매수 KRW, 매수 +/매도 −)이 같이 저장된다.
+
+```
+변동(종목) = (오늘 byStock − 어제 byStock) − 오늘 snapshot.flowByStock[종목]
+```
+
+- `flowByStock`이 없는 옛 스냅샷은 `appData.txns[]` 중 날짜가 (어제 스냅샷일, 오늘 스냅샷일]
+  범위인 거래로 직접 계산: 순매수액 = Σ 매수(qty×price 또는 totalAmount) − Σ 매도, KRW 환산(USD는 snapshot.rate).
+  `txn.date`는 `2026. 12. 3.` 또는 `2026-12-03` 형식 — 숫자만 뽑아 비교.
+- 거래 때문에 사라지거나 새로 생긴 종목도 같은 식으로 처리(변동 ≈ 0).
+- 앱 구현: `src/intelligence.js`의 `calcDayAttribution(snapshots, txns)`.
+
 ## 응답 — `mode: "market"`
 
 ```json

@@ -79,12 +79,28 @@ export function calcPerformanceAttribution(stocks,txns=[],rate=1){
 }
 
 // 최근 두 일별 스냅샷에서 확인 가능한 가격·평가액 변화 기여도.
-export function calcDayAttribution(snapshots=[]){
+// "2026. 12. 3." / "2026-12-03" -> "2026-12-03" (empty if unparsable)
+const txnDateKey=d=>{const m=String(d||'').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);return m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:'';};
+// Net buy amount (KRW, buy +, sell -) per stock for trades dated in (afterDate, uptoDate]. Stored in snapshots as flowByStock.
+export function netFlowByStock(txns,afterDate,uptoDate,rate=1){
+  const flow={};
+  for(const t of txns||[]){
+    const k=txnDateKey(t.date);
+    if(!k||k<=String(afterDate)||k>String(uptoDate))continue;
+    const amt=Number(t.totalAmount)||Number(t.qty||0)*Number(t.price||0);
+    flow[t.name]=Math.round((flow[t.name]||0)+(t.mode==='buy'?1:-1)*nativeToKrw(amt,t.curr,rate));
+  }
+  return flow;
+}
+// Buys/sells move value without any price change, so they are netted out.
+// Uses the snapshot's own flowByStock; older snapshots without it fall back to txns.
+export function calcDayAttribution(snapshots=[],txns=[]){
   const snaps=[...(snapshots||[])].filter(s=>s&&s.byStock).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   if(snaps.length<2)return {date:null,rows:[],totalChange:null};
   const prev=snaps[snaps.length-2],last=snaps[snaps.length-1];
-  const names=new Set([...Object.keys(prev.byStock||{}),...Object.keys(last.byStock||{})]);
-  const rows=[...names].map(name=>({name,change:Number(last.byStock?.[name]||0)-Number(prev.byStock?.[name]||0)})).sort((a,b)=>b.change-a.change);
+  const flow=last.flowByStock||netFlowByStock(txns,prev.date,last.date,Number(last.rate)||1);
+  const names=new Set([...Object.keys(prev.byStock||{}),...Object.keys(last.byStock||{}),...Object.keys(flow)]);
+  const rows=[...names].map(name=>({name,change:Number(last.byStock?.[name]||0)-Number(prev.byStock?.[name]||0)-(flow[name]||0)})).sort((a,b)=>b.change-a.change);
   return {date:last.date,previousDate:prev.date,rows,totalChange:Number(last.totalKRW||0)-Number(prev.totalKRW||0)};
 }
 

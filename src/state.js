@@ -143,6 +143,26 @@ export function todayKey(){
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 
+// Net buy KRW per stock (buy +, sell -) for trades dated in (afterDate, uptoDate].
+// Kept in sync with netFlowByStock in intelligence.js and netFlowByStock_ in Code.gs (state.js is loaded standalone in tests, so no import).
+function netFlowByStock(txns,afterDate,uptoDate,rate){
+  const flow={};
+  for(const t of txns||[]){
+    const m=String(t.date||'').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+    if(!m)continue;
+    const k=`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+    if(k<=afterDate||k>uptoDate)continue;
+    const amt=Number(t.totalAmount)||Number(t.qty||0)*Number(t.price||0);
+    flow[t.name]=Math.round((flow[t.name]||0)+(t.mode==='buy'?1:-1)*amt*(t.curr==='USD'?Number(rate)||1:1));
+  }
+  return flow;
+}
+
+// Latest snapshot date before `today` ('' if none); trades after it belong to today's snapshot.
+function previousSnapshotDate(today){
+  return (S.snapshots||[]).map(x=>x.date).filter(d=>d<today).sort().pop()||'';
+}
+
 export function updateTodaySnapshot(){
   if(!canSnapshot())return;
   const holdings=(S.stocks||[]).filter(s=>positive(s.qty));
@@ -157,7 +177,8 @@ export function updateTodaySnapshot(){
   holdings.forEach(s=>{byStock[s.name]=Math.round(s.curr==="USD"?s.qty*s.cur*S.rate:s.qty*s.cur);});
 
   const snap={date:today,totalKRW:Math.round(stockKRW+cashKRW),stockKRW:Math.round(stockKRW),
-    cashKRW:Math.round(cashKRW),pnl:Math.round(pnl),pct:Number(pct.toFixed(2)),rate:S.rate,byStock};
+    cashKRW:Math.round(cashKRW),pnl:Math.round(pnl),pct:Number(pct.toFixed(2)),rate:S.rate,byStock,
+    flowByStock:netFlowByStock(S.txns,previousSnapshotDate(today),today,S.rate)};
   const idx=S.snapshots.findIndex(x=>x.date===today);
   if(idx>=0)S.snapshots[idx]=snap;
   else S.snapshots.push(snap);

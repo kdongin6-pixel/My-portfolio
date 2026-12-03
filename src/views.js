@@ -670,7 +670,7 @@ export function mkAnalysis(){
   const stress=calcStress(stocks,S.rate,total);
   const cycle=cycleCards(stocks,S.rate).filter(x=>x.value>0);
   const attribution=calcPerformanceAttribution(stocks,S.txns||[],S.rate);
-  const dayAttr=calcDayAttribution(S.snapshots||[]);
+  const dayAttr=calcDayAttribution(S.snapshots||[],S.txns||[]);
   const risk=calcRiskBudget(stocks,cash,S.rate,total);
   const events=eventCards(new Date()).filter(e=>e.days===null||e.days>=0);
   const thesisProfiles=stocks.filter(s=>s.qty>0).map(s=>({s,p:profileFor(s)})).filter(x=>x.p).sort((a,b)=>evK(b.s)-evK(a.s)).slice(0,6);

@@ -645,6 +645,20 @@ function upsertDailySnapshot_(state, snap, nowIso) {
   return state;
 }
 
+// Net buy KRW per stock (buy +, sell -) for trades dated in (afterDate, uptoDate]; mirrors netFlowByStock in src/intelligence.js.
+function netFlowByStock_(txns,afterDate,uptoDate,rate){
+  const flow={};
+  (Array.isArray(txns)?txns:[]).forEach(t=>{
+    const m=String(t&&t.date||'').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+    if(!m)return;
+    const k=m[1]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[3]).slice(-2);
+    if(k<=afterDate||k>uptoDate)return;
+    const amt=Number(t.totalAmount)||(Number(t.qty)||0)*(Number(t.price)||0);
+    flow[t.name]=Math.round((flow[t.name]||0)+(t.mode==='buy'?1:-1)*amt*(t.curr==='USD'?rate:1));
+  });
+  return flow;
+}
+
 function dailySnapshot(){
   recordPortfolioSnapshot();
 }
@@ -701,8 +715,10 @@ function recordPortfolioSnapshot(){
   const pct=inv>0?pnl/inv*100:0;
   const nowIso=new Date().toISOString();
   const todayStr=Utilities.formatDate(new Date(),'Asia/Seoul','yyyy-MM-dd');
+  const prevDates=(Array.isArray(state.snapshots)?state.snapshots:[]).map(x=>x.date).filter(d=>d<todayStr).sort();
+  const flowByStock=netFlowByStock_(state.txns,prevDates.length?prevDates[prevDates.length-1]:'',todayStr,rate);
   const snap={date:todayStr,totalKRW:Math.round(stockKRW+cashKRW),stockKRW:Math.round(stockKRW),
-    cashKRW:Math.round(cashKRW),pnl:Math.round(pnl),pct:Number(pct.toFixed(2)),rate,byStock};
+    cashKRW:Math.round(cashKRW),pnl:Math.round(pnl),pct:Number(pct.toFixed(2)),rate,byStock,flowByStock};
   const lock=LockService.getScriptLock();
   lock.waitLock(5000);
   try{
