@@ -6,6 +6,7 @@ import {fK,fP,evK,totK,filt} from './helpers.js';
 import {STOCK_PALETTE} from './constants.js';
 import {displayKst} from './portfolio-read.js';
 import {esc,safeColor} from './holdings-ui.js';
+import {homeSeries} from './home-ui.js';
 
 let _chartInstances=[];
 export function destroyCharts(){_chartInstances.forEach(c=>{try{c.destroy();}catch(e){}});_chartInstances=[];}
@@ -92,6 +93,19 @@ export function drawChart(){
     el.innerHTML=`<div class="l-dot" style="background:${colors[i]}"></div><div class="l-name">${esc(l)}</div><div class="l-pct">${(tot>0?vals[i]/tot*100:0).toFixed(1)}%</div>`;
     lg.appendChild(el);
   });
+}
+
+export function drawHomeReturn(){
+  const ctx=document.getElementById('homeReturn'),series=homeSeries(S);
+  if(typeof Chart==='undefined'||!ctx||!series)return;
+  const line=(label,data,color,extra)=>({label,data,borderColor:color,backgroundColor:color,borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:0,...extra});
+  _chartInstances.push(new Chart(ctx,{type:'line',data:{labels:series.dates.map(d=>d.slice(5)),datasets:[
+    line('나',series.mine,'#8a6a2f'),
+    ...(series.market?[line('S&P 500',series.market,'#77736d',{borderDash:[4,4]})]:[])
+  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label} ${fP(c.parsed.y)}`}}},
+    scales:{x:{ticks:{color:'#5e5951',maxTicksLimit:4,maxRotation:0,font:{size:12}},grid:{display:false}},
+      y:{ticks:{color:'#5e5951',maxTicksLimit:4,font:{size:12},callback:v=>v+'%'},grid:{color:'rgba(38,35,31,.12)'}}}}}));
 }
 
 export function drawTrend(){

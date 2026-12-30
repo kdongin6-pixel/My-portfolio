@@ -81,7 +81,8 @@ test('partial read responses retain benchmark fields and present fields replace 
 test('navigation uses the existing drawer binding and render flow',async()=>{
  const render=await readFile(new URL('../src/render.js',import.meta.url),'utf8');
  const bind=await readFile(new URL('../src/bind.js',import.meta.url),'utf8');
- assert.match(render,/data-tab="benchmark"/);assert.match(render,/renderBenchmarkView\(S,S\)/);
+ const views=await readFile(new URL('../src/views.js',import.meta.url),'utf8');
+ assert.match(views,/\['benchmark','시장 비교'\]/);assert.match(render,/renderBenchmarkView\(\{snapshots:returnSnapshots\(S\)\},S\)/);
  assert.match(bind,/\.tab\[data-tab\]/);assert.match(bind,/S\.tab=el\.dataset\.tab/);
 });
 

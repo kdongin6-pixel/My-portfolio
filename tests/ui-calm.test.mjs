@@ -5,8 +5,7 @@ import {readFile} from 'node:fs/promises';
 test('drawer navigation has decorative SVG icons and unchanged tab identifiers',async()=>{
   const src=await readFile(new URL('../src/views.js',import.meta.url),'utf8');
   for(const tab of ['list','chart','trend','analysis','broker','market','journal','txn']){
-    assert.match(src,new RegExp(`data-tab="${tab}"`));
-    assert.ok(src.includes(`navIcon('${tab}')`));
+    assert.match(src,new RegExp(`\\['${tab}','`));
   }
   assert.match(src,/class="nav-icon" aria-hidden="true"/);
 });

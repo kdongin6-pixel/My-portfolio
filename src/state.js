@@ -21,6 +21,8 @@ export let S={
   txns:[],
   agentImports:[],
   kisMirror:null,
+  meritzMirror:null,meritzApproval:null,
+  saleCosts:{},
   snapshots:[],
   intradaySnaps:[],
   journal:[],
@@ -28,7 +30,7 @@ export let S={
   tags:[...DEFAULT_TAGS],
   tagColors:{...TC_DEFAULT},
   rate:1510,
-  tab:"list",acct:"전체",wMode:"stock",modal:null,syncMsg:"",showCash:false,showTrend:false,
+  tab:"home",acct:"전체",wMode:"stock",modal:null,syncMsg:"",showCash:false,showTrend:false,
   trendPeriod:"1M",
   jFilter:"전체",txnAcct:"전체",
   sortBy:"eval",sortDir:"desc",viewMode:"table",chartView:"donut",
@@ -60,6 +62,7 @@ export function load(){
       S.txns=d.txns||[];
       S.agentImports=d.agentImports||[];
       S.kisIsaSettlement=d.kisIsaSettlement||null;
+      S.saleCosts=d.saleCosts||{};
       S.updatedAt=d.updatedAt||null;
       S.snapshots=(d.snapshots||[]).filter(s=>s&&!isNaN(s.totalKRW));
       S.intradaySnaps=d.intradaySnaps||[];
@@ -129,7 +132,7 @@ export function save(){
   localStorage.setItem("pf_v3",JSON.stringify({
     stocks:S.stocks,cash:S.cash,cashTxns:S.cashTxns,txns:S.txns,agentImports:S.agentImports,
     snapshots:S.snapshots,intradaySnaps:S.intradaySnaps,journal:S.journal,journalDeletedIds:S.journalDeletedIds,
-    tags:S.tags,tagColors:S.tagColors,rate:S.rate,kisIsaSettlement:S.kisIsaSettlement,
+    tags:S.tags,tagColors:S.tagColors,rate:S.rate,kisIsaSettlement:S.kisIsaSettlement,saleCosts:S.saleCosts,
     updatedAt:S.updatedAt
   }));
   scheduleCloudSave();
@@ -138,8 +141,7 @@ export function save(){
 // ═══════════════════════════════════════════
 // 일간 스냅샷
 // ═══════════════════════════════════════════
-export function todayKey(){
-  const d=new Date();
+export function todayKey(d=new Date()){
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 
@@ -173,11 +175,11 @@ export function updateTodaySnapshot(){
   const cashKRW=valuationCashKRW(S,'전체');
   const pnl=stockKRW-inv;
   const pct=inv>0?pnl/inv*100:0;
-  const byStock={};
-  holdings.forEach(s=>{byStock[s.name]=Math.round(s.curr==="USD"?s.qty*s.cur*S.rate:s.qty*s.cur);});
+  const byStock={},qtyByStock={};
+  holdings.forEach(s=>{qtyByStock[s.name]=(qtyByStock[s.name]||0)+Number(s.qty);byStock[s.name]=(byStock[s.name]||0)+Math.round(s.curr==="USD"?s.qty*s.cur*S.rate:s.qty*s.cur);});
 
   const snap={date:today,totalKRW:Math.round(stockKRW+cashKRW),stockKRW:Math.round(stockKRW),
-    cashKRW:Math.round(cashKRW),pnl:Math.round(pnl),pct:Number(pct.toFixed(2)),rate:S.rate,byStock,
+    cashKRW:Math.round(cashKRW),pnl:Math.round(pnl),pct:Number(pct.toFixed(2)),rate:S.rate,rateSource:S.rateAsOf?"market":"sheet",byStock,qtyByStock,
     flowByStock:netFlowByStock(S.txns,previousSnapshotDate(today),today,S.rate)};
   const idx=S.snapshots.findIndex(x=>x.date===today);
   if(idx>=0)S.snapshots[idx]=snap;

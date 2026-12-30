@@ -23,6 +23,8 @@ export async function saveToCloud(){
       snapshots:S.snapshots,intradaySnaps:S.intradaySnaps,journal:S.journal,journalDeletedIds:S.journalDeletedIds,
       tags:S.tags,tagColors:S.tagColors,rate:S.rate,
       ...(S.kisIsaSettlement!=null?{kisIsaSettlement:S.kisIsaSettlement}:{}),
+      saleCosts:S.saleCosts||{},
+      ...(S.meritzApproval?{meritzApproval:S.meritzApproval}:{}),
       updatedAt:new Date().toISOString()
     };
     const idToken=getIdToken();
@@ -113,6 +115,12 @@ export async function loadFromCloud(showAlert,options={}){
         const healthy=!mir||result==="applied"||result==="unchanged"||(result==="skipped"&&transient.includes(why));
         S.kisMirror=everApplied?{appliedAt:a.kisMirror.appliedAt,active:fresh&&healthy,status:result,reason:why,checkedAt:a.snapshotAutomation?.isaMirrorOkAt||null}:null;
       }
+      {
+        const auto=a.snapshotAutomation||{},mir=auto.history?.meritzMirror;
+        S.meritzMirror=mir?{status:mir.status||'',reason:mir.reason||'',pending:mir.pending||null,okAt:auto.meritzMirrorOkAt||null}:null;
+        S.recordedAt=auto.lastCapturedAt||null;
+        if(!mir?.pending||mir.pending.key!==S.meritzApproval?.key)S.meritzApproval=a.meritzApproval?.key&&a.meritzApproval.key===mir?.pending?.key?a.meritzApproval:null;
+      }
       const merged=mergeCloudState(S,a,{baseRevision:S.cloudRevision,remoteRevision:data.savedAt});
       if(merged.overwroteLocal){
         // Stale local holdings/cash are replaced by the server's. Keep the old values so nothing is lost for good.
@@ -156,7 +164,7 @@ export async function loadFromCloud(showAlert,options={}){
     const holdings=S.stocks.filter(s=>Number(s.qty)>0);
     priceCount=holdings.filter(s=>quoteInfo(s).confirmed).length;
     updateTodaySnapshot();updateIntradaySnap();
-    localStorage.setItem("pf_v3",JSON.stringify({stocks:S.stocks,cash:S.cash,cashTxns:S.cashTxns,txns:S.txns,agentImports:S.agentImports,snapshots:S.snapshots,intradaySnaps:S.intradaySnaps,journal:S.journal,journalDeletedIds:S.journalDeletedIds,tags:S.tags,tagColors:S.tagColors,rate:S.rate,kisIsaSettlement:S.kisIsaSettlement,updatedAt:S.updatedAt}));
+    localStorage.setItem("pf_v3",JSON.stringify({stocks:S.stocks,cash:S.cash,cashTxns:S.cashTxns,txns:S.txns,agentImports:S.agentImports,saleCosts:S.saleCosts,snapshots:S.snapshots,intradaySnaps:S.intradaySnaps,journal:S.journal,journalDeletedIds:S.journalDeletedIds,tags:S.tags,tagColors:S.tagColors,rate:S.rate,kisIsaSettlement:S.kisIsaSettlement,updatedAt:S.updatedAt}));
     S.cloudStatus="saved";
     S.lastCloudSync=new Date();
     const confirmed=holdings.filter(s=>quoteInfo(s).confirmed);
@@ -173,6 +181,7 @@ export async function loadFromCloud(showAlert,options={}){
     S.cloudStatus="error";
     S.syncMsg="❌ 원장 조회 실패 — 연결/인증을 확인하세요. 이전 자료 유지";
     if(showAlert){applyQuoteResponse(S,{},new Date().toISOString());S.readStatus="error";render();}
+    else if(S.tab==="home")render(); // the status card must not keep saying "normal"
     else renderCloudBadge();
   }
   })();

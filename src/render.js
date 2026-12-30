@@ -2,11 +2,13 @@
 // 렌더
 // ═══════════════════════════════════════════
 import {S} from './state.js';
-import {destroyCharts,drawChart,drawTrend} from './charts.js';
-import {mkHdr,mkTabs,mkList,mkChart,mkTrend,mkAnalysis,mkJournal,mkTxn,mkModal} from './views.js';
+import {destroyCharts,drawChart,drawTrend,drawHomeReturn} from './charts.js';
+import {mkHdr,mkTabs,mkSubTabs,mkList,mkChart,mkTrend,mkAnalysis,mkJournal,mkTxn,mkModal} from './views.js';
 import {mkMarket} from './market-ui.js';
 import {mkBrokerAccount} from './broker-account-ui.js';
 import {renderBenchmarkView} from './benchmark-ui.js';
+import {mkHome} from './home-ui.js';
+import {returnSnapshots} from './returns.js';
 import {bind} from './bind.js';
 
 let _syncMsgTimer=null;
@@ -19,6 +21,9 @@ export function render(){
   app.innerHTML="";
   if(S.tab==="cash")S.tab="list";
   app.appendChild(mkHdr());
+  const sub=mkSubTabs();
+  if(sub)app.appendChild(sub);
+  if(S.tab==="home")app.appendChild(mkHome());
   if(S.tab==="list")app.appendChild(mkList());
   if(S.tab==="broker")app.appendChild(mkBrokerAccount());
   if(S.tab==="chart")app.appendChild(mkChart());
@@ -29,15 +34,14 @@ export function render(){
   if(S.tab==="txn")app.appendChild(mkTxn());
   if(S.tab==="benchmark"){
     const view=document.createElement('div');
-    view.innerHTML=renderBenchmarkView(S,S);
+    view.innerHTML=renderBenchmarkView({snapshots:returnSnapshots(S)},S);
     app.appendChild(view);
   }
-  const tabs=mkTabs();
-  tabs.querySelector?.('.drawer-nav')?.insertAdjacentHTML('beforeend',`<button type="button" class="tab ${S.tab==='benchmark'?'on':''}" data-tab="benchmark" ${S.tab==='benchmark'?'aria-current="page"':''}><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V6M4 18h16M7 14l4-4 3 2 5-6"/></svg> 벤치마크</button>`);
-  app.appendChild(tabs); // 하단 고정 탭바
+  app.appendChild(mkTabs()); // 하단 고정 탭바
   if(S.modal)app.appendChild(mkModal());
   restoreView(keep);
   bind();
+  if(S.tab==="home")drawHomeReturn();
   if(S.tab==="chart")drawChart();
   if(S.tab==="list")drawTrend();
   if(S.tab==="trend")drawTrend();

@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════
 import {S,getApiUrl} from './state.js';
 import {APP_VERSION,JOURNAL_CATEGORIES} from './constants.js';
-import {fK,fKShort,fP,fM,evK,totK,filt,filtCashKRW,stripEmoji} from './helpers.js';
+import {fK,fKShort,fP,fM,evK,totK,filt,filtCashKRW,cashTotKRW,stripEmoji} from './helpers.js';
 import {addPaperClass} from './broker-account-ui.js';
 import {getApiSecret} from './state.js';
 import {getGoogleClientId,getIdToken} from './auth.js';
@@ -11,11 +11,13 @@ import {valuation,portfolioStatus} from './portfolio-read.js';
 import {valuationCashKRW} from './settlement-value.js';
 import {dataNotice,holdingCards,holdingDetail,esc,safeColor,saleResultText} from './holdings-ui.js';
 import {filterHoldings,sortHoldings,toggleSort,topGainLoss,returnPercent} from './holdings-table.js';
+import {liveToday,periodStart,saleCostModal,mirrorModal} from './home-ui.js';
+import {periodReturn} from './returns.js';
 import {getAnthropicKey,getShotFiles} from './vision.js';
 import {mkMarketPanel} from './market-ui.js';
-import {profileFor,analysisTag,calcStress,cycleCards,calcPerformanceAttribution,calcDayAttribution,calcRiskBudget,eventCards,RISK_BUDGETS} from './intelligence.js';
+import {analysisTag,calcStress,calcPerformanceAttribution,calcDayAttribution,calcRiskBudget,RISK_BUDGETS} from './intelligence.js';
 
-const navIcons={list:'<path d="M4 6h16M4 12h16M4 18h16"/>',chart:'<path d="M12 3v9h9A9 9 0 1 1 12 3Z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15Z"/>',trend:'<path d="M4 18V6M4 18h16M7 14l4-4 3 2 5-6"/>',analysis:'<path d="M5 19V9M10 19V5M15 19v-7M20 19H3"/>',broker:'<path d="M3 9h18L12 4 3 9ZM5 10v7m5-7v7m4-7v7m5-7v7M3 20h18"/>',market:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',journal:'<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>',txn:'<path d="M4 8h14l-3-3m5 11H6l3 3M18 8l-3 3M6 16l3-3"/>'};
+const navIcons={home:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',list:'<path d="M4 6h16M4 12h16M4 18h16"/>',trend:'<path d="M4 18V6M4 18h16M7 14l4-4 3 2 5-6"/>',journal:'<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>'};
 const navIcon=name=>`<svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${navIcons[name]}</svg>`;
 export const tableUI={query:'',account:'전체',sort:{key:'value',direction:'desc'}};
 export function sortTableBy(key){tableUI.sort=toggleSort(tableUI.sort,key);}
@@ -42,13 +44,31 @@ export function mkHdr(){
 
     </div>
     ${S.syncMsg?`<div class="msg-sync" style="background:${S.syncMsg.startsWith('✅')?'var(--gain-soft)':S.syncMsg.startsWith('❌')?'var(--loss-soft)':'var(--warning-soft)'};color:${S.syncMsg.startsWith('✅')?'var(--gain)':S.syncMsg.startsWith('❌')?'var(--loss)':'var(--warning)'}">${esc(S.syncMsg.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').trim())}</div>`:''}
-    ${dataNotice(S,!!getApiUrl()&&!!getApiSecret())}
+    ${S.tab==='home'?'':`${dataNotice(S,!!getApiUrl()&&!!getApiSecret())}
     <div class="asset-cards paper-stats">
       <div class="asset-card"><div class="ac-lbl">${complete?"총 자산":"확인 가능 자산 · 부분합계"}</div><div class="ac-val">${ready?"₩"+fK(tot):"—"}</div></div>
       <div class="asset-card"><div class="ac-lbl">총 원가</div><div class="ac-val">${ready?'₩'+fK(inv):'—'}</div></div>
       <div class="asset-card"><div class="ac-lbl">평가손익</div><div class="ac-val ${ready&&complete?(pnl>0?'pos':pnl<0?'neg':''):''}">${ready&&complete?'₩'+fK(pnl):'—'}</div></div>
       <div class="asset-card"><div class="ac-lbl">수익률</div><div class="ac-val ${ready&&complete?(pct>0?'pos':pct<0?'neg':''):''}">${ready&&complete?fP(pct):'—'}</div></div>
-    </div>`;
+    </div>`}`;
+  return d;
+}
+
+// Four menus; each opens its first screen and the rest are switched inside the page.
+export const NAV=[
+  {label:'홈',icon:'home',tabs:[['home','홈']]},
+  {label:'자산',icon:'list',tabs:[['list','종목'],['chart','비중'],['broker','실계좌']]},
+  {label:'분석',icon:'trend',tabs:[['trend','추이'],['analysis','손익·위험'],['benchmark','시장 비교'],['market','시장']]},
+  {label:'기록',icon:'journal',tabs:[['txn','거래'],['journal','일지']]}
+];
+const inMenu=menu=>menu.tabs.some(([id])=>id===S.tab);
+const menuButtons=()=>NAV.map(menu=>`<button type="button" class="tab ${inMenu(menu)?'on':''}" data-tab="${menu.tabs[0][0]}" ${inMenu(menu)?'aria-current="page"':''}>${navIcon(menu.icon)}<span>${menu.label}</span></button>`).join('');
+export function mkSubTabs(){
+  const menu=NAV.find(inMenu);
+  if(!menu||menu.tabs.length<2)return null;
+  const d=document.createElement('nav');
+  d.className='subtabs';d.ariaLabel=`${menu.label} 화면`;
+  d.innerHTML=menu.tabs.map(([id,label])=>`<button type="button" class="tab ${S.tab===id?'on':''}" data-tab="${id}" ${S.tab===id?'aria-current="page"':''}>${label}</button>`).join('');
   return d;
 }
 
@@ -60,16 +80,8 @@ export function mkTabs(){
   d.innerHTML=`<div class="drawer-scrim" id="drawerScrim" hidden></div><aside id="drawer" class="drawer" aria-label="포트폴리오 메뉴" aria-hidden="true"><div class="drawer-head"><b>포트폴리오</b><button id="drawerClose" aria-label="메뉴 닫기">×</button></div>
     <div class="drawer-summary">총자산 ${ready?(complete?'₩':'부분합계 ₩')+fK(coverage.valueKRW+filtCashKRW()):'—'} · 평가손익 ${ready&&complete?'₩'+fK(pnl)+' · '+fP(inv>0?pnl/inv*100:0):'미확인'}</div>
     <h2>메뉴</h2><nav class="drawer-nav" aria-label="주 메뉴">
-    <button type="button" class="tab ${S.tab==='list'?'on':''}" data-tab="list" ${S.tab==='list'?'aria-current="page"':''}>${navIcon('list')} 종목</button>
-    <button type="button" class="tab ${S.tab==='chart'?'on':''}" data-tab="chart" ${S.tab==='chart'?'aria-current="page"':''}>${navIcon('chart')} 비중</button>
-    <button type="button" class="tab ${S.tab==='trend'?'on':''}" data-tab="trend" ${S.tab==='trend'?'aria-current="page"':''}>${navIcon('trend')} 추이</button>
-    <button type="button" class="tab ${S.tab==='analysis'?'on':''}" data-tab="analysis" ${S.tab==='analysis'?'aria-current="page"':''}>${navIcon('analysis')} 분석</button>
-
-      <button type="button" class="tab ${S.tab==='broker'?'on':''}" data-tab="broker" ${S.tab==='broker'?'aria-current="page"':''}>${navIcon('broker')} 실계좌</button>
-      <button type="button" class="tab ${S.tab==='market'?'on':''}" data-tab="market" ${S.tab==='market'?'aria-current="page"':''}>${navIcon('market')} 시장</button>
-      <button type="button" class="tab ${S.tab==='journal'?'on':''}" data-tab="journal" ${S.tab==='journal'?'aria-current="page"':''}>${navIcon('journal')} 일지</button>
-      <button type="button" class="tab ${S.tab==='txn'?'on':''}" data-tab="txn" ${S.tab==='txn'?'aria-current="page"':''}>${navIcon('txn')} 내역</button>
-  </nav><section class="drawer-holdings" aria-label="보유 종목"><h2>보유 종목</h2><div class="drawer-filters">${[['전체','전체'],['메리츠증권','메리츠'],['ISA','ISA']].map(([id,label])=>`<button class="flt ${S.acct===id?'on':''}" data-acct="${id}" aria-pressed="${S.acct===id}">${label}</button>`).join('')}<select id="drawerSort" aria-label="보유 종목 정렬">${Object.entries({eval:'평가금액',pct:'수익률',pnl:'손익',wt:'비중'}).map(([id,label])=>`<option value="${id}" ${S.sortBy===id?'selected':''}>${label}</option>`).join('')}</select><button id="drawerSortDir" aria-label="정렬 방향 ${S.sortDir==='desc'?'내림차순':'오름차순'}">${S.sortDir==='desc'?'↓':'↑'}</button></div><div class="drawer-holdings-scroll" tabindex="0" aria-label="보유 종목 목록">${holdingCards(S,sorted)}</div></section><details class="drawer-actions"><summary>작업</summary><div role="group" aria-label="작업 메뉴"><button id="btnAdd">+ 종목</button><button id="btnShot">매매인식</button><button id="btnSettings">설정</button><button id="btnAnalysisCopy">분석용 잔고 복사</button><button id="btnAnalysisCsv">CSV 다운로드</button></div></details></aside><nav class="tabs paper-tabs" aria-label="하단 메뉴">${[['list','종목'],['chart','비중'],['trend','추이'],['analysis','분석'],['market','시장']].map(([id,label])=>`<button type="button" class="tab ${S.tab===id?'on':''}" data-tab="${id}" ${S.tab===id?'aria-current="page"':''}>${navIcon(id)}<span>${label}</span></button>`).join('')}</nav><div id="exportStatus" role="status" aria-live="polite"></div>`;
+    ${menuButtons()}
+  </nav><section class="drawer-holdings" aria-label="보유 종목"><h2>보유 종목</h2><div class="drawer-filters">${[['전체','전체'],['메리츠증권','메리츠'],['ISA','ISA']].map(([id,label])=>`<button class="flt ${S.acct===id?'on':''}" data-acct="${id}" aria-pressed="${S.acct===id}">${label}</button>`).join('')}<select id="drawerSort" aria-label="보유 종목 정렬">${Object.entries({eval:'평가금액',pct:'수익률',pnl:'손익',wt:'비중'}).map(([id,label])=>`<option value="${id}" ${S.sortBy===id?'selected':''}>${label}</option>`).join('')}</select><button id="drawerSortDir" aria-label="정렬 방향 ${S.sortDir==='desc'?'내림차순':'오름차순'}">${S.sortDir==='desc'?'↓':'↑'}</button></div><div class="drawer-holdings-scroll" tabindex="0" aria-label="보유 종목 목록">${holdingCards(S,sorted)}</div></section><details class="drawer-actions"><summary>작업</summary><div role="group" aria-label="작업 메뉴"><button id="btnAdd">+ 종목</button><button id="btnShot">매매인식</button><button id="btnSettings">설정</button><button id="btnAnalysisCopy">분석용 잔고 복사</button><button id="btnAnalysisCsv">CSV 다운로드</button></div></details></aside><nav class="tabs paper-tabs" aria-label="하단 메뉴">${menuButtons()}</nav><div id="exportStatus" role="status" aria-live="polite"></div>`;
   return d;
 }
 
@@ -85,6 +97,19 @@ function sortedHoldings(fl){
     else if(S.sortBy==="wt"){av=aEvK;bv=bEvK;}
     return S.sortDir==="desc"?bv-av:av-bv;
   });
+}
+
+// Gain and return for a period with deposits and withdrawals taken out.
+function periodSummary(period){
+  const today=period==='1D'?liveToday(S):null,r=period==='1D'?today?.change:periodReturn(S,periodStart(period));
+  if(!r)return '';
+  const total=period==='1D'?today.totalKRW:(S.snapshots||[]).at(-1)?.totalKRW,name=period==='1D'?'오늘':'기간';
+  const notes=[r.skipped?`기록이 맞지 않는 ${r.skipped}일은 뺌`:'',r.estimated===true?'기록에 없는 입출금은 추정해 뺌':r.estimated?`기록에 없는 입출금 ${r.estimated}일은 추정해 뺌`:'',period==='1D'&&r.fx===null?'환율 변화 제외':''].filter(Boolean);
+  return `<div class="trend-summary">
+    <div class="ts-item"><div class="ts-lbl">총자산</div><div class="ts-val">₩${fK(total)}</div></div>
+    <div class="ts-item"><div class="ts-lbl">${name} 손익</div><div class="ts-val ${r.gain>=0?'pos':'neg'}">${r.gain>=0?'+':''}${fKShort(r.gain)}</div></div>
+    <div class="ts-item"><div class="ts-lbl">${name} 수익률</div><div class="ts-val ${r.pct>=0?'pos':'neg'}">${fP(r.pct)}</div></div>
+  </div><p class="trend-note trend-full-row">입출금 제외${notes.length?' · '+notes.join(' · '):''}</p>`;
 }
 
 export function mkList(){
@@ -141,42 +166,7 @@ export function mkList(){
   // ── 추이 인라인 섹션 ──────────────────────────────
   const periods=[["1D","1일"],["1W","1주"],["1M","1달"],["3M","3달"],["1Y","1년"],["ALL","전체"]];
   const periodBtns=periods.map(([k,l])=>`<button class="flt ${S.trendPeriod===k?'on':''}" data-period="${k}">${l}</button>`).join('');
-  let trendSummaryHtml='';
-  if(S.showTrend){
-    if(S.trendPeriod==="1D"){
-      const c24=new Date();c24.setDate(c24.getDate()-1);
-      const intra=(S.intradaySnaps||[]).filter(s=>new Date(s.dt)>=c24);
-      if(intra.length>=2){
-        const first=intra[0],last=intra[intra.length-1];
-        const chg=last.totalKRW-first.totalKRW,chgPct=first.totalKRW>0?chg/first.totalKRW*100:0;
-        trendSummaryHtml=`<div class="trend-summary">
-          <div class="ts-item"><div class="ts-lbl">총자산</div><div class="ts-val" style="font-size:max(12px,.82em)">₩${fK(last.totalKRW)}</div></div>
-          <div class="ts-item"><div class="ts-lbl">당일 변화</div><div class="ts-val ${chg>=0?'pos':'neg'}">${chg>=0?'+':''}${fKShort(chg)}</div></div>
-          <div class="ts-item"><div class="ts-lbl">당일 수익률</div><div class="ts-val ${chgPct>=0?'pos':'neg'}">${fP(chgPct)}</div></div>
-        </div>`;
-      }else{
-        trendSummaryHtml='<div style="font-size:max(12px,.8em);color:var(--text-secondary);padding:8px 0 4px">당일 데이터 수집 중</div>';
-      }
-    }else{
-      const now=new Date();let cutoff=new Date(0);
-      if(S.trendPeriod==="1W"){cutoff=new Date(now);cutoff.setDate(cutoff.getDate()-7);}
-      else if(S.trendPeriod==="1M"){cutoff=new Date(now);cutoff.setMonth(cutoff.getMonth()-1);}
-      else if(S.trendPeriod==="3M"){cutoff=new Date(now);cutoff.setMonth(cutoff.getMonth()-3);}
-      else if(S.trendPeriod==="1Y"){cutoff=new Date(now);cutoff.setFullYear(cutoff.getFullYear()-1);}
-      const filtered=S.snapshots.filter(s=>s.date>=cutoff.toISOString().slice(0,10));
-      if(filtered.length>=2){
-        const first=filtered[0],last=filtered[filtered.length-1];
-        const chg=last.totalKRW-first.totalKRW,chgPct=first.totalKRW>0?chg/first.totalKRW*100:0;
-        trendSummaryHtml=`<div class="trend-summary">
-          <div class="ts-item"><div class="ts-lbl">총자산</div><div class="ts-val" style="font-size:max(12px,.82em)">₩${fK(last.totalKRW)}</div></div>
-          <div class="ts-item"><div class="ts-lbl">기간 변화</div><div class="ts-val ${chg>=0?'pos':'neg'}">${chg>=0?'+':''}${fKShort(chg)}</div></div>
-          <div class="ts-item"><div class="ts-lbl">기간 수익률</div><div class="ts-val ${chgPct>=0?'pos':'neg'}">${fP(chgPct)}</div></div>
-        </div>`;
-      }else{
-        trendSummaryHtml='<div style="font-size:max(12px,.8em);color:var(--text-secondary);padding:8px 0 4px">스냅샷 없음 — 매일 방문 시 자동 기록돼요</div>';
-      }
-    }
-  }
+  const trendSummaryHtml=S.showTrend?periodSummary(S.trendPeriod)||'<div class="trend-empty">스냅샷 없음 — 매일 방문 시 자동 기록돼요</div>':'';
   const trendSection=`<div class="trend-section">
     <div class="trend-section-hdr" id="btnTrendToggle">
       <span class="trend-section-title">추이 상세</span>
@@ -185,7 +175,7 @@ export function mkList(){
     ${S.showTrend?`
       ${trendSummaryHtml}
       <div class="trend-chart-box">
-        <div class="trend-chart-title">수익률 추이</div>
+        <div class="trend-chart-title">보유 종목 평가수익률</div>
         <div style="position:relative;height:130px;width:100%"><canvas id="trendPct"></canvas></div>
       </div>
     `:''}
@@ -299,17 +289,7 @@ export function mkTrend(){
   if(S.trendPeriod==="1D"){
     const cutoff24=new Date();cutoff24.setDate(cutoff24.getDate()-1);
     const intra=(S.intradaySnaps||[]).filter(s=>new Date(s.dt)>=cutoff24);
-    let summary='';
-    if(intra.length>=2){
-      const first=intra[0],last=intra[intra.length-1];
-      const change=last.totalKRW-first.totalKRW;
-      const changePct=first.totalKRW>0?change/first.totalKRW*100:0;
-      summary=`<div class="trend-summary">
-        <div class="ts-item"><div class="ts-lbl">현재 총자산</div><div class="ts-val">₩${fK(last.totalKRW)}</div></div>
-        <div class="ts-item"><div class="ts-lbl">당일 변화</div><div class="ts-val ${change>=0?'pos':'neg'}">${change>=0?'+':''}₩${fK(change)}</div></div>
-        <div class="ts-item"><div class="ts-lbl">당일 수익률</div><div class="ts-val ${changePct>=0?'pos':'neg'}">${fP(changePct)}</div></div>
-      </div>`;
-    }
+    const summary=periodSummary('1D');
     const notice=intra.length<2?'<div class="empty trend-full-row" style="padding:20px">당일 데이터 수집 중<br><br><span style="font-size:max(12px,.85em)">동기화할 때마다 30분 간격으로 기록됩니다</span></div>':'';
     d.innerHTML=`
       <div class="filters">${btns}</div>
@@ -321,7 +301,7 @@ export function mkTrend(){
           <div style="position:relative;height:220px;width:100%"><canvas id="trendTotal"></canvas></div>
         </div>
         <div class="trend-chart-box paper-card">
-          <div class="trend-chart-title paper-section-heading">수익률 추이 (오늘)</div>
+          <div class="trend-chart-title paper-section-heading">보유 종목 평가수익률 (오늘)</div>
           <div style="position:relative;height:180px;width:100%"><canvas id="trendPct"></canvas></div>
         </div>
         <div class="trend-full-row" style="font-size:max(12px,.75em);color:var(--text-secondary);text-align:center;padding:10px">기록된 포인트: ${intra.length}개 (30분 간격)</div>`:''}
@@ -345,17 +325,7 @@ export function mkTrend(){
   const cutoffStr=cutoff.toISOString().slice(0,10);
   const filtered=S.snapshots.filter(s=>s.date>=cutoffStr);
 
-  let summary='';
-  if(filtered.length>=2){
-    const first=filtered[0],last=filtered[filtered.length-1];
-    const change=last.totalKRW-first.totalKRW;
-    const changePct=first.totalKRW>0?change/first.totalKRW*100:0;
-    summary=`<div class="trend-summary">
-      <div class="ts-item"><div class="ts-lbl">현재 총자산</div><div class="ts-val">₩${fK(last.totalKRW)}</div></div>
-      <div class="ts-item"><div class="ts-lbl">기간 변화</div><div class="ts-val ${change>=0?'pos':'neg'}">${change>=0?'+':''}₩${fK(change)}</div></div>
-      <div class="ts-item"><div class="ts-lbl">기간 수익률</div><div class="ts-val ${changePct>=0?'pos':'neg'}">${fP(changePct)}</div></div>
-    </div>`;
-  }
+  const summary=periodSummary(S.trendPeriod);
 
   d.innerHTML=`
     <div class="filters">${btns}</div>
@@ -366,7 +336,7 @@ export function mkTrend(){
         <div style="position:relative;height:220px;width:100%"><canvas id="trendTotal"></canvas></div>
       </div>
       <div class="trend-chart-box paper-card">
-        <div class="trend-chart-title paper-section-heading">누적 수익률 (%)</div>
+        <div class="trend-chart-title paper-section-heading">보유 종목 평가수익률 (%)</div>
         <div style="position:relative;height:180px;width:100%"><canvas id="trendPct"></canvas></div>
       </div>
       <div class="trend-full-row" style="font-size:max(12px,.75em);color:var(--text-secondary);text-align:center;padding:10px">기록된 일수: ${filtered.length}일 / 전체 ${S.snapshots.length}일</div>
@@ -428,16 +398,17 @@ export function mkTxn(){
   if(!rows.length){d.innerHTML='<div class="empty">이 계좌의 거래 내역이 없어요</div>';return root;}
   d.className="txn-list paper-screen-grid";
   rows.forEach(t=>{
+    const noCost=t.mode==='sell'&&t.costBasisUnknown;
     const el=document.createElement("div");el.className="txn paper-card";
     let detail=`${t.mode==='buy'?'매수':'매도'} ${esc(t.qty)}주 × ${esc(t.price)}`;
     if(t.fee>0)detail+=` · 수수료 ${esc(t.fee)}`;
-    if(t.mode==='sell')detail+=saleResultText(t);
+    if(t.mode==='sell')detail+=saleResultText(t,S.saleCosts);
     el.innerHTML=`<div class="txn-head">
       <span class="txn-name paper-section-heading">${esc(t.name)}${t.acct?` <small>· ${t.acct==='메리츠증권'?'메리츠':esc(t.acct)}</small>`:''}</span>
       <span class="txn-date">${esc(t.date)} ${esc(t.time||'')}</span>
     </div>
     <div class="txn-det">${detail}</div>
-    <div class="txn-actions"><button class="cbtn paper-button" data-txn-undo="${esc(t.id)}">거래 취소</button></div>`;
+    <div class="txn-actions">${noCost?'<button class="cbtn paper-button" data-sale-costs>원가 입력</button>':''}<button class="cbtn paper-button" data-txn-undo="${esc(t.id)}">거래 취소</button></div>`;
     d.appendChild(el);
   });
   return root;
@@ -450,6 +421,8 @@ export function mkModal(){
   const d=document.createElement("div");d.className="modal-bg";d.id="mbg";
   if(S.modal.type==="stockDetail"||S.modal.type==="stockAction"){const s=S.stocks.find(x=>x.id===S.modal.stockId);if(s)d.innerHTML=paperModal(holdingDetail(S,s)).replace('paper-button" id="actBuy"','paper-button paper-button-accent" id="actBuy"');return d;}
 
+  if(S.modal.type==="saleCosts"){d.innerHTML=paperModal(saleCostModal(S));return d;}
+  if(S.modal.type==="mirrorPending"){d.innerHTML=paperModal(mirrorModal(S));return d;}
   if(S.modal.type==="exportText"){d.innerHTML=paperModal(`<div class="modal" role="dialog" aria-modal="true" aria-label="분석용 잔고 복사" tabindex="-1"><button id="mc" class="modal-close" aria-label="닫기">×</button><p>클립보드 접근이 차단되었습니다. 아래 텍스트를 직접 선택해 복사하세요.</p><textarea readonly aria-label="분석용 잔고" rows="14">${esc(S.modal.text)}</textarea><button id="mc2" class="mbtn mbtn-pri">닫기</button></div>`);return d;}
   if(S.modal.type==="trade"){
     const s=S.stocks.find(x=>x.id===S.modal.stockId);
@@ -647,8 +620,7 @@ export function mkAnalysis(){
   const d=document.createElement('div');
   d.className='paper-screen paper-nums';
   const stocks=Array.isArray(S.stocks)?S.stocks:[];
-  const cash=S.cash||{};
-  const cashK=Object.values(cash).reduce((a,c)=>a+(Number(c?.KRW)||0)+(Number(c?.USD)||0)*S.rate,0);
+  const cashK=cashTotKRW();
   const stockK=stocks.reduce((a,s)=>a+evK(s),0);
   const total=stockK+cashK;
   const ranked=stocks.map(s=>({s,v:evK(s)})).sort((a,b)=>b.v-a.v);
@@ -656,59 +628,31 @@ export function mkAnalysis(){
   const topPct=total>0?(top?.v||0)/total*100:0;
   const cashPct=total>0?cashK/total*100:0;
   const snaps=[...(S.snapshots||[])].filter(x=>Number(x.totalKRW)>0).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-  const flows={};
-  (S.cashTxns||[]).forEach(t=>{const date=t.date||String(t.tradedAt||'').slice(0,10);if(!date)return;const amount=(Number(t.amount)||0)*(t.curr==='USD'?S.rate:1);flows[date]=(flows[date]||0)+(t.mode==='out'?-amount:amount);});
-  let chain=1;
-  for(let i=1;i<snaps.length;i++){const base=Number(snaps[i-1].totalKRW)||0,end=Number(snaps[i].totalKRW)||0;if(base>0)chain*=Math.max(0,(end-(flows[snaps[i].date]||0))/base);}
-  const twr=snaps.length>1?(chain-1)*100:null;
-  let peak=0,maxDd=0;snaps.forEach(x=>{const v=Number(x.totalKRW)||0;peak=Math.max(peak,v);if(peak>0)maxDd=Math.min(maxDd,(v/peak-1)*100);});
+  const period=periodReturn(S),twr=period?.pct??null;
+  // Drawdown on the return index, so a withdrawal is not counted as a loss.
+  let peak=100,maxDd=0;(period?.points||[]).forEach(p=>{peak=Math.max(peak,100+p.pct);maxDd=Math.min(maxDd,((100+p.pct)/peak-1)*100);});
+  const today=liveToday(S)?.change||null;
   const tags={};ranked.forEach(({s,v})=>{const tag=s.tag||'태그 없음';tags[tag]=(tags[tag]||0)+v;});
   const tagCards=Object.entries(tags).sort((a,b)=>b[1]-a[1]).map(([tag,v])=>{const pct=total>0?v/total*100:0,color=safeColor(S.tagColors?.[tag],'var(--text-secondary)');return `<div class="analysis-mini-card"><div class="analysis-mini-top"><b style="color:${color}">● ${esc(tag)}</b><b>${pct.toFixed(1)}%</b></div><div class="analysis-bar"><i style="width:${Math.min(100,pct)}%;background:${color}"></i></div><small>₩${fK(v)}</small></div>`;}).join('')||'<div class="analysis-empty">태그가 붙은 종목이 없습니다.</div>';
   const thesis=(S.journal||[]).filter(j=>j.category==='buy_thesis'||j.category==='sell_thesis'||j.category==='earnings').slice(0,5);
   const thesisCards=thesis.map(j=>{const c=JOURNAL_CATEGORIES[j.category]||JOURNAL_CATEGORIES.etc;return `<article class="thesis-card" style="border-left-color:${c.color}"><div><b style="color:${c.color}">${stripEmoji(c.label)}</b><span>${esc(j.stockName||'전체')} · ${esc(j.date||'')}</span></div><p>${esc(j.content||'')}</p></article>`;}).join('')||'<div class="analysis-empty">아직 투자논지가 없습니다. 일지에서 매수논리·매도논리를 기록해보세요.</div>';
   const latest=snaps[snaps.length-1];
   const stress=calcStress(stocks,S.rate,total);
-  const cycle=cycleCards(stocks,S.rate).filter(x=>x.value>0);
-  const attribution=calcPerformanceAttribution(stocks,S.txns||[],S.rate);
+  const attribution=calcPerformanceAttribution(stocks,S.txns||[],S.rate,S.saleCosts);
   const dayAttr=calcDayAttribution(S.snapshots||[],S.txns||[]);
-  const risk=calcRiskBudget(stocks,cash,S.rate,total);
-  const events=eventCards(new Date()).filter(e=>e.days===null||e.days>=0);
-  const thesisProfiles=stocks.filter(s=>s.qty>0).map(s=>({s,p:profileFor(s)})).filter(x=>x.p).sort((a,b)=>evK(b.s)-evK(a.s)).slice(0,6);
-  const profileCards=thesisProfiles.map(({s,p})=>`<article class="thesis-card intel-thesis"><div><b>${esc(s.ticker)}</b><span>${p.role}</span></div><p>${p.thesis}</p><small><b>drivers:</b> ${p.drivers.join(' · ')}</small><small class="intel-falsifier"><b>반증:</b> ${p.falsifiers.join(' · ')}</small></article>`).join('')||'<div class="analysis-empty">등록된 투자논지 프로필이 없습니다.</div>';
+  const risk=calcRiskBudget(stocks,{settled:{KRW:cashK}},S.rate,total);
   const stressTop=stress.rows.sort((a,b)=>a.loss-b.loss).slice(0,5).map(r=>`<div class="analysis-mini-card"><div class="analysis-mini-top"><b>${esc(r.ticker)}</b><b class="neg">${fP(r.shock*100)}</b></div><small>${esc(r.tag)} · 스트레스 손실 ₩${fK(Math.abs(r.loss))}</small></div>`).join('');
-  const cycleCardsHtml=cycle.map(c=>`<div class="analysis-mini-card"><div class="analysis-mini-top"><b>${c.label}</b><b>₩${fK(c.value)}</b></div><small>${c.phase}</small><small>확인: ${c.check}</small></div>`).join('');
   const attributionHtml=attribution.rows.slice(0,6).map(r=>`<div class="analysis-mini-card"><div class="analysis-mini-top"><b>${esc(r.ticker||r.name)}</b><b class="${r.contribution>=0?'pos':'neg'}">${r.contribution>=0?'+':''}₩${fK(r.contribution)}</b></div><small>미실현 ${r.unrealized>=0?'+':''}₩${fK(r.unrealized)} · 실현 ${r.realized>=0?'+':''}₩${fK(r.realized)}</small></div>`).join('')||'<div class="analysis-empty">보유종목 데이터가 없습니다.</div>';
   const dayAttrHtml=dayAttr.rows.slice(0,5).map(r=>`<div class="analysis-mini-card"><div class="analysis-mini-top"><b>${esc(r.name)}</b><b class="${r.change>=0?'pos':'neg'}">${r.change>=0?'+':''}₩${fK(r.change)}</b></div></div>`).join('')||'<div class="analysis-empty">비교 가능한 일별 스냅샷이 부족합니다.</div>';
   const riskHtml=risk.checks.map(r=>`<div class="risk-budget-row"><div><b>${r.label}</b><small>${esc(r.detail)} · 기준 ${r.limit}%</small></div><div class="risk-budget-value ${r.status==='주의'?'neg':'pos'}">${r.value.toFixed(1)}%<span>${r.status}</span></div></div>`).join('');
-  const calendarMonth=events.find(e=>e.date)?.date?.slice(0,7)||new Date().toISOString().slice(0,7);
-  const [calendarYear,calendarMonthNum]=calendarMonth.split('-').map(Number);
-  const firstWeekday=new Date(Date.UTC(calendarYear,calendarMonthNum-1,1)).getUTCDay();
-  const daysInMonth=new Date(Date.UTC(calendarYear,calendarMonthNum,0)).getUTCDate();
-  const eventsByDate=events.reduce((map,e)=>{(map[e.date]||(map[e.date]=[])).push(e);return map;},{});
-  const weekdayHtml=['일','월','화','수','목','금','토'].map((day,i)=>`<div class="calendar-weekday ${i===0?'sun':''} ${i===6?'sat':''}">${day}</div>`).join('');
-  const calendarCells=[];
-  for(let i=0;i<firstWeekday;i++)calendarCells.push('<div class="calendar-day is-empty"></div>');
-  for(let day=1;day<=daysInMonth;day++){
-    const key=`${calendarYear}-${String(calendarMonthNum).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-    const dayEvents=eventsByDate[key]||[];
-    const dayHtml=dayEvents.map(e=>`<div class="calendar-event impact-${e.impact==='높음'?'high':'medium'}" title="${e.title} · ${e.note}"><b>${e.title}</b><small>${e.status}</small></div>`).join('');
-    calendarCells.push(`<div class="calendar-day ${dayEvents.length?'has-event':''}"><span class="calendar-number">${day}</span>${dayHtml}</div>`);
-  }
-  while(calendarCells.length%7)calendarCells.push('<div class="calendar-day is-empty"></div>');
-  const calendarTitle=`${calendarYear}년 ${calendarMonthNum}월`;
-  const calendarHtml=`<div class="event-calendar"><div class="calendar-toolbar"><b>${calendarTitle}</b><span>예정 ${events.length}건</span></div><div class="calendar-grid calendar-head">${weekdayHtml}</div><div class="calendar-grid calendar-body">${calendarCells.join('')}</div><div class="calendar-legend"><span><i class="legend-dot high"></i>영향도 높음</span><span><i class="legend-dot medium"></i>영향도 중간</span></div></div>`;
-  const eventHtml=events.length?calendarHtml:'<div class="analysis-empty">등록된 예정 이벤트가 없습니다.</div>';
   d.innerHTML=`<main class="analysis-wrap paper-screen-grid"><div class="analysis-hero paper-card"><div><span class="analysis-kicker">PORTFOLIO INTELLIGENCE</span><h2 class="paper-section-heading">한눈에 보는 분석</h2><p>실제 저장된 스냅샷·현금흐름·태그·일지만 사용합니다.</p></div><span class="analysis-fresh">${latest?`기준 ${esc(latest.date)}`:'스냅샷 없음'}</span></div>
-    <section class="analysis-section"><div class="analysis-section-title paper-section-heading">수익률</div><div class="analysis-grid three"><div class="analysis-metric"><small>시간가중수익률*</small><strong class="${(twr??0)>=0?'pos':'neg'}">${twr===null?'—':fP(twr)}</strong><span>${snaps.length}개 일별 스냅샷</span></div><div class="analysis-metric"><small>현재 총자산</small><strong>₩${fK(total)}</strong><span>주식 + 현금</span></div><div class="analysis-metric"><small>현금 비중</small><strong>${cashPct.toFixed(1)}%</strong><span>₩${fK(cashK)}</span></div></div><div class="analysis-note">* 입출금은 조정했으며, 일별 스냅샷·입출금이 장 마감 기준이라는 가정의 근사치입니다.</div></section>
-    <section class="analysis-section"><div class="analysis-section-title paper-section-heading">손익 기여도</div><div class="analysis-grid three"><div class="analysis-metric"><small>총 기여손익</small><strong class="${attribution.totalContribution>=0?'pos':'neg'}">${attribution.totalContribution>=0?'+':''}₩${fK(attribution.totalContribution)}</strong><span>현재 평가 + 실현손익</span></div><div class="analysis-metric"><small>최근 일간 변화</small><strong class="${(dayAttr.totalChange??0)>=0?'pos':'neg'}">${dayAttr.totalChange===null?'—':(dayAttr.totalChange>=0?'+':'')+'₩'+fK(dayAttr.totalChange)}</strong><span>${esc(dayAttr.date||'스냅샷 부족')}</span></div><div class="analysis-metric"><small>실현손익</small><strong class="${attribution.realized>=0?'pos':'neg'}">${attribution.realized>=0?'+':''}₩${fK(attribution.realized)}</strong><span>거래 원장 기준</span></div></div><div class="analysis-mini-grid">${attributionHtml}</div><div class="analysis-note">원가·현재 평가액·거래 원장의 실현손익을 합산한 참고값입니다. 입출금과 평가시점 차이로 전체 자산 변화와 일치하지 않을 수 있습니다.</div><div class="analysis-subtitle">최근 일간 기여</div><div class="analysis-mini-grid">${dayAttrHtml}</div></section>
+    <section class="analysis-section"><div class="analysis-section-title paper-section-heading">수익률</div><div class="analysis-grid three"><div class="analysis-metric"><small>시간가중수익률*</small><strong class="${(twr??0)>=0?'pos':'neg'}">${twr===null?'—':fP(twr)}</strong><span>${snaps.length}개 일별 스냅샷</span></div><div class="analysis-metric"><small>현재 총자산</small><strong>₩${fK(total)}</strong><span>주식 + 현금</span></div><div class="analysis-metric"><small>현금 비중</small><strong>${cashPct.toFixed(1)}%</strong><span>₩${fK(cashK)}</span></div></div><div class="analysis-note">* 입출금을 뺀 근사치입니다.${period?.estimated?` 기록에 없는 입출금 ${period.estimated}일은 추정해 뺐습니다.`:''}${period?.skipped?` 기록이 맞지 않는 ${period.skipped}일은 계산에서 뺐습니다.`:''}</div></section>
+    <section class="analysis-section"><div class="analysis-section-title paper-section-heading">손익 기여도</div><div class="analysis-grid three"><div class="analysis-metric"><small>총 기여손익</small><strong class="${attribution.totalContribution>=0?'pos':'neg'}">${attribution.totalContribution>=0?'+':''}₩${fK(attribution.totalContribution)}</strong><span>현재 평가 + 실현손익</span></div><div class="analysis-metric"><small>오늘 손익</small><strong class="${(today?.gain??0)>=0?'pos':'neg'}">${today?(today.gain>=0?'+':'')+'₩'+fK(today.gain):'—'}</strong><span>입출금 제외</span></div><div class="analysis-metric"><small>실현손익</small><strong class="${attribution.realized>=0?'pos':'neg'}">${attribution.realized>=0?'+':''}₩${fK(attribution.realized)}</strong><span>${attribution.unknownSales?`원가 모르는 매도 ${attribution.unknownSales}건 제외`:'거래 원장 기준'}</span></div></div><div class="analysis-mini-grid">${attributionHtml}</div><div class="analysis-note">원가·현재 평가액·거래 원장의 실현손익을 합산한 참고값입니다. 입출금과 평가시점 차이로 전체 자산 변화와 일치하지 않을 수 있습니다.</div><div class="analysis-subtitle">최근 일간 기여</div><div class="analysis-mini-grid">${dayAttrHtml}</div></section>
     <section class="analysis-section"><div class="analysis-section-title paper-section-heading">리스크 예산판</div><div class="analysis-grid three"><div class="analysis-metric"><small>현금 완충</small><strong>${risk.cashPct.toFixed(1)}%</strong><span>₩${fK(risk.cashValue)}</span></div><div class="analysis-metric"><small>레버리지 노출</small><strong>${risk.nav>0?(risk.leverageValue/risk.nav*100).toFixed(1):'0.0'}%</strong><span>기준 ${RISK_BUDGETS.leverage}%</span></div><div class="analysis-metric"><small>고변동 위성</small><strong>${risk.nav>0?(risk.highVolValue/risk.nav*100).toFixed(1):'0.0'}%</strong><span>레버리지·양자·디지털</span></div></div><div class="risk-budget-list">${riskHtml}</div><div class="analysis-note">기준선은 경보용 가정입니다. 자동 매도·자동 비중조정 신호가 아닙니다.</div></section>
-    <section class="analysis-section"><div class="analysis-section-title paper-section-heading">이벤트 리스크 캘린더</div><div class="event-list">${eventHtml}</div><div class="analysis-note">기본 일정은 수동 갱신 대상입니다. 이벤트 전 레버리지·금리 민감도·현금 완충을 점검하는 체크리스트로 사용합니다.</div></section>
     <section class="analysis-section"><div class="analysis-section-title paper-section-heading">위험 신호</div><div class="analysis-grid three"><div class="analysis-metric"><small>최대낙폭</small><strong class="${maxDd<0?'neg':'pos'}">${snaps.length>1?maxDd.toFixed(1)+'%':'—'}</strong><span>스냅샷 고점 대비</span></div><div class="analysis-metric"><small>최대 보유 비중</small><strong>${topPct.toFixed(1)}%</strong><span>${esc(top?.s.name||'—')}</span></div><div class="analysis-metric"><small>종목 수</small><strong>${stocks.length}</strong><span>현재 보유 기준</span></div></div></section>
     <section class="analysis-section"><div class="analysis-section-title paper-section-heading">태그별 노출</div><div class="analysis-mini-grid">${tagCards}</div></section>
     <section class="analysis-section"><div class="analysis-section-title paper-section-heading">투자논지 <small>최근 기록</small></div><div class="thesis-list">${thesisCards}</div></section>
-    <section class="analysis-section"><div class="analysis-section-title paper-section-heading">종목별 논지 카드</div><div class="thesis-list">${profileCards}</div><div class="analysis-note">기업 보고서의 논지·drivers·반증조건을 앱에서 확인하는 읽기 전용 요약입니다.</div></section>
     <section class="analysis-section"><div class="analysis-section-title paper-section-heading">스트레스 테스트 <small>가정 손실</small></div><div class="analysis-metric"><small>기본 스트레스 합계</small><strong class="neg">−₩${fK(Math.abs(stress.totalLoss))}</strong><span>${stress.totalLossPct.toFixed(1)}% · 태그별 단일충격 가정</span></div><div class="analysis-mini-grid">${stressTop}</div><div class="analysis-note">예측이나 자동매매 신호가 아닙니다. 레버리지·공통 팩터 손실을 중복 합산하지 않는 1차 민감도입니다.</div></section>
-    <section class="analysis-section"><div class="analysis-section-title paper-section-heading">AI·반도체·전력·금융 사이클</div><div class="analysis-mini-grid">${cycleCardsHtml}</div><div class="analysis-note">현재 보유 태그와 등록된 기업 논지를 연결한 확인 목록입니다. 실제 사이클 판정은 공식 공시·산업 데이터 갱신 후 확정합니다.</div></section>
     <section class="analysis-section analysis-disclaimer"><b>해석 주의</b><p>분석 수치는 기록된 데이터 범위 안에서만 계산됩니다. 태그는 사용자가 지정한 분류이며, 자동 ETF 룩스루나 투자 판단을 의미하지 않습니다.</p></section></main>`;
   return d;
 }

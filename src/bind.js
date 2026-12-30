@@ -1,6 +1,7 @@
 // ═══════════════════════════════════════════
 // 이벤트 바인딩
 // ═══════════════════════════════════════════
+import {bindHome} from './home-ui.js';
 import {bindMarketHistory} from './market-history.js';
 import {S,save,setApiUrl,setApiSecret} from './state.js';
 import {getIdToken,setGoogleClientId,renderGoogleButton,clearIdToken} from './auth.js';
@@ -62,6 +63,7 @@ export function bind(){
   const close=()=>{S.modal=null;if(detailDrawerScroll!==null)drawerOpen=true;render();if(detailFocusId!==null){const d=document.querySelector('.drawer-holdings-scroll');if(detailDrawerScroll!==null&&d)d.scrollTop=detailDrawerScroll;document.querySelector(`${detailDrawerScroll!==null?'#drawer ':''}[data-detail="${CSS.escape(String(detailFocusId))}"]`)?.focus({preventScroll:true});window.scrollTo(0,detailScrollY);detailFocusId=null;detailDrawerScroll=null;}};
   qa('[data-detail]').forEach(b=>b.addEventListener('click',()=>{detailFocusId=b.dataset.detail;detailScrollY=window.scrollY;detailDrawerScroll=drawer?.contains(b)?holdingsScroll?.scrollTop??0:null;S.modal={type:"stockDetail",stockId:Number(b.dataset.detail)};render();}));
   qa('.session-section').forEach(section=>section.addEventListener('toggle',()=>section.querySelector('summary')?.setAttribute('aria-expanded',String(section.open))));
+  bindHome();
   q('#btnBrokerRead')?.addEventListener('click',refreshBrokerAccount);
   qa('[data-broker-account]').forEach(el=>el.addEventListener('click',()=>selectBrokerAccount(el.dataset.brokerAccount)));
   q('#btnAnalysisCopy')?.addEventListener('click',async()=>{
@@ -160,7 +162,9 @@ export function bind(){
   qa("[data-goto-market]").forEach(el=>el.addEventListener("click",()=>{S.tab="market";render();loadMarketData();}));
   qa(".tab[data-tab]").forEach(el=>el.addEventListener("click",()=>{
     drawerOpen=false;S.tab=el.dataset.tab;render();
-    if(desktop())document.querySelector(`#drawer [data-tab="${CSS.escape(S.tab)}"]`)?.focus({preventScroll:true});
+    const sub=document.querySelector(`.subtabs [data-tab="${S.tab}"]`);
+    if(sub)sub.focus({preventScroll:true});
+    else if(desktop())document.querySelector(`#drawer [data-tab="${CSS.escape(S.tab)}"]`)?.focus({preventScroll:true});
     else document.querySelector('#drawerToggle')?.focus({preventScroll:true});
     setBrokerAccountActive(S.tab==='broker');
     if(el.dataset.tab==="market")loadMarketData();

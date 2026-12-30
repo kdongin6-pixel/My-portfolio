@@ -96,7 +96,7 @@ test('settings and ordinary modal preserve controls and paper treatment',()=>{
   }
 });
 test('trend and journal empty or trailing grid items span the row',()=>{
-  S.trendPeriod='1D';S.intradaySnaps=[];assert.match(mkTrend().innerHTML,/trend-full-row/);
+  S.rate=1;S.cash={};S.trendPeriod='1D';S.intradaySnaps=[];assert.match(mkTrend().innerHTML,/trend-full-row/);
   S.intradaySnaps=[{dt:new Date().toISOString(),totalKRW:1},{dt:new Date().toISOString(),totalKRW:2}];assert.match(mkTrend().innerHTML,/trend-full-row/);
   S.journal=[];S.jFilter='전체';assert.match(mkJournal().innerHTML,/journal-empty/);
   assert.match(css,/\.trend-full-row[^}]*grid-column\s*:\s*1\s*\/\s*-1/);

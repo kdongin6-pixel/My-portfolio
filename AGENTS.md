@@ -17,6 +17,8 @@
 | `src/charts.js` | Chart.js 도넛/추이 차트, 트리맵 (squarify) |
 | `src/market-ui.js` | 시장 탭 (스파크라인, VIX 게이지, 카드) |
 | `src/market-history.js` | 시장 맥락 과거 그래프·날짜 찾기 (서버 `gas/MarketHistory.js`의 `market_history` 조회, 서버에 없으면 안내만 표시) |
+| `src/home-ui.js` | 홈 화면 (총자산·오늘 변화·상태 안내·수익률), 매도 원가 입력·멈춘 거래 확인 창 |
+| `src/returns.js` | 입출금을 뺀 수익률, 오늘 변화(주가/환율), 매도 손익 계산 (순수 함수) |
 | `src/views.js` | 화면 조립 (mkHdr/mkList/mkModal 등) |
 | `src/bind.js` | 이벤트 바인딩 전부 |
 | `src/render.js` | `render()` — 전체 리렌더 |

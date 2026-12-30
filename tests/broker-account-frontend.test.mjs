@@ -12,7 +12,7 @@ function runtime(){
  let calls=[],writes=[],brokerButton={listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}},tab={dataset:{tab:'broker'},addEventListener(type,fn){this.click=fn;}};
  const app={innerHTML:'',children:[],appendChild(el){this.children.push(el);}};
  const document={visibilityState:'visible',getElementById:()=>app,createElement:()=>({innerHTML:'',className:''}),querySelector:s=>s==='#btnBrokerRead'?brokerButton:null,querySelectorAll:s=>s==='.tab[data-tab]'?[tab]:[]};
- const context=vm.createContext({...broker,displayKst,S,document,getApiUrl:()=>'/api',getApiSecret:()=> 'synthetic',fetch:async(...args)=>{calls.push(args);return response(account());},localStorage:{setItem(...args){writes.push(args);}},destroyCharts(){},mkHdr:()=>({}),mkTabs:()=>({}),Date,Intl,console,setTimeout(){throw Error('unexpected timeout');},setInterval:()=>1,clearInterval(){}});
+ const context=vm.createContext({...broker,displayKst,S,document,getApiUrl:()=>'/api',getApiSecret:()=> 'synthetic',fetch:async(...args)=>{calls.push(args);return response(account());},localStorage:{setItem(...args){writes.push(args);}},destroyCharts(){},mkHdr:()=>({}),mkTabs:()=>({}),mkSubTabs:()=>null,bindHome(){},Date,Intl,console,setTimeout(){throw Error('unexpected timeout');},setInterval:()=>1,clearInterval(){}});
  const uiPath=new URL('../src/broker-account-ui.js',import.meta.url);
  new vm.Script(source('broker-account.js')).runInContext(context);
  if(existsSync(uiPath))new vm.Script(source('broker-account-ui.js')).runInContext(context);
@@ -25,7 +25,7 @@ test('dedicated mobile tab auto-reads when opened, then manual refresh reads wit
  vm.runInContext('render()',r.context);assert.equal(r.calls.length,0);assert.ok(r.app.children.some(el=>el.innerHTML?.includes('새로고침')));
  r.S.tab='list';r.tab.click();assert.equal(r.S.tab,'broker');await new Promise(resolve=>setImmediate(resolve));assert.equal(r.calls.length,1);
  await r.brokerButton.listeners.click();assert.equal(r.calls.length,2);assert.equal(JSON.stringify(r.S),before);assert.deepEqual(r.writes,[]);assert.deepEqual(analysisExport(r.S),exportBefore);
- const views=source('views.js');assert.match(views,/data-tab="broker"/);assert.match(views,/S.tab===['"]broker['"]/);
+ const views=source('views.js');assert.match(views,/\['broker','실계좌'\]/);assert.match(views,/S.tab===['"]broker['"]/);
  const style=readFileSync(new URL('../src/styles.css',import.meta.url),'utf8');assert.match(style,/\.broker-account/);assert.match(style,/\.broker-card/);assert.match(style,/\.broker-holding/);
 });
 test('real-account header never presents ledger totals or ledger-changing controls',()=>{

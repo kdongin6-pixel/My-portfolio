@@ -9,9 +9,9 @@ const state = fs.readFileSync('src/state.js', 'utf8');
 const constants = fs.readFileSync('src/constants.js', 'utf8');
 
 test('analysis tab is registered in state, render, and navigation', () => {
-  assert.match(state, /tab:"list"/);
+  assert.match(state, /tab:"home"/);
   assert.match(render, /S\.tab==="analysis"/);
-  assert.match(views, /data-tab="analysis"/);
+  assert.match(views, /\['analysis','손익·위험'\]/);
   assert.match(bind, /data-tab/);
 });
 

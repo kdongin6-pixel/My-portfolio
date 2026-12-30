@@ -132,9 +132,10 @@ export function mergeCloudState(local,remote,{baseRevision,remoteRevision}={}){
     const txns=mergeUnique(local?.txns,remote.txns,{protectedOnly:true});
     const cashTxns=mergeUnique(local?.cashTxns,remote.cashTxns,{protectedOnly:true});
     const agentImports=mergeUnique(local?.agentImports,remote.agentImports);
-    const changed=txns.length!==(local?.txns||[]).length||cashTxns.length!==(local?.cashTxns||[]).length||agentImports.length!==(local?.agentImports||[]).length;
+    const saleCosts={...remote.saleCosts,...local?.saleCosts};
+    const changed=Object.keys(saleCosts).length!==Object.keys(local?.saleCosts||{}).length||txns.length!==(local?.txns||[]).length||cashTxns.length!==(local?.cashTxns||[]).length||agentImports.length!==(local?.agentImports||[]).length;
     if(!changed&&!notesChanged)return{applied:false,state:local};
-    return{applied:true,state:{...local,...mergedNotes,txns,cashTxns,agentImports}};
+    return{applied:true,state:{...local,...mergedNotes,txns,cashTxns,agentImports,saleCosts}};
   }
 
   // When stale local values are replaced, unsaved local ledger entries must leave the ledger too: their effect is not
@@ -150,6 +151,7 @@ export function mergeCloudState(local,remote,{baseRevision,remoteRevision}={}){
     txns:staleLocal?(Array.isArray(remote.txns)?[...remote.txns]:[]):mergeUnique(remote.txns,local?.txns),
     cashTxns:staleLocal?(Array.isArray(remote.cashTxns)?[...remote.cashTxns]:[]):mergeUnique(remote.cashTxns,local?.cashTxns),
     agentImports:mergeUnique(remote.agentImports,local?.agentImports),
+    saleCosts:{...local?.saleCosts,...remote.saleCosts},
     snapshots:mergeSnapshots(local?.snapshots,remote.snapshots,'date'),
     intradaySnaps:mergeSnapshots(local?.intradaySnaps,remote.intradaySnaps,'dt'),
     ...mergedNotes,

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {saleResult} from '../src/returns.js';
 
 const tradesCode = fs.readFileSync(new URL('../src/trades.js', import.meta.url), 'utf8').replace(/^import .*;$/gm, '').replace(/export /g, '');
 
@@ -70,7 +71,7 @@ test('mirror status is not sent back to the server and is read from the cloud lo
 });
 
 const holdingsCode = fs.readFileSync(new URL('../src/holdings-ui.js', import.meta.url), 'utf8').replace(/^import .*;$/gm, '').replace(/export /g, '');
-const sale = vm.runInContext(holdingsCode + ';saleResultText', vm.createContext({quoteInfo() {}, valuation() {}, portfolioStatus() {}, positive() {}, displayKst() {}}));
+const sale = vm.runInContext(holdingsCode + ';saleResultText', vm.createContext({saleResult, quoteInfo() {}, valuation() {}, portfolioStatus() {}, positive() {}, displayKst() {}}));
 
 test('a sale with unknown cost says so instead of showing a made-up result', () => {
   const text = sale({mode: 'sell', qty: 2, prevAvg: 0, pnl: 0, costBasisUnknown: true});
