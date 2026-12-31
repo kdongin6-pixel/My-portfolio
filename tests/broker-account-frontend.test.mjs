@@ -12,7 +12,7 @@ function runtime(){
  let calls=[],writes=[],brokerButton={listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}},tab={dataset:{tab:'broker'},addEventListener(type,fn){this.click=fn;}};
  const app={innerHTML:'',children:[],appendChild(el){this.children.push(el);}};
  const document={visibilityState:'visible',getElementById:()=>app,createElement:()=>({innerHTML:'',className:''}),querySelector:s=>s==='#btnBrokerRead'?brokerButton:null,querySelectorAll:s=>s==='.tab[data-tab]'?[tab]:[]};
- const context=vm.createContext({...broker,displayKst,S,document,getApiUrl:()=>'/api',getApiSecret:()=> 'synthetic',fetch:async(...args)=>{calls.push(args);return response(account());},localStorage:{setItem(...args){writes.push(args);}},destroyCharts(){},mkHdr:()=>({}),mkTabs:()=>({}),mkSubTabs:()=>null,bindHome(){},Date,Intl,console,setTimeout(){throw Error('unexpected timeout');},setInterval:()=>1,clearInterval(){}});
+ const context=vm.createContext({...broker,displayKst,S,document,getApiUrl:()=>'/api',getApiSecret:()=> 'synthetic',fetch:async(...args)=>{calls.push(args);return response(account());},localStorage:{setItem(...args){writes.push(args);}},destroyCharts(){},mkHdr:()=>({}),mkTabs:()=>({}),mkSubTabs:()=>null,bindHome(){},bindExtras(){},Date,Intl,console,setTimeout(){throw Error('unexpected timeout');},setInterval:()=>1,clearInterval(){}});
  const uiPath=new URL('../src/broker-account-ui.js',import.meta.url);
  new vm.Script(source('broker-account.js')).runInContext(context);
  if(existsSync(uiPath))new vm.Script(source('broker-account-ui.js')).runInContext(context);

@@ -2,6 +2,7 @@
 // 이벤트 바인딩
 // ═══════════════════════════════════════════
 import {bindHome} from './home-ui.js';
+import {bindExtras} from './extras-ui.js';
 import {bindMarketHistory} from './market-history.js';
 import {S,save,setApiUrl,setApiSecret} from './state.js';
 import {getIdToken,setGoogleClientId,renderGoogleButton,clearIdToken} from './auth.js';
@@ -61,7 +62,7 @@ export function bind(){
   const close=()=>{S.modal=null;render();if(detailFocusId!==null){document.querySelector(`[data-detail="${CSS.escape(String(detailFocusId))}"]`)?.focus({preventScroll:true});window.scrollTo(0,detailScrollY);detailFocusId=null;}};
   qa('[data-detail]').forEach(b=>b.addEventListener('click',()=>{detailFocusId=b.dataset.detail;detailScrollY=window.scrollY;S.modal={type:"stockDetail",stockId:Number(b.dataset.detail)};render();}));
   qa('.session-section').forEach(section=>section.addEventListener('toggle',()=>section.querySelector('summary')?.setAttribute('aria-expanded',String(section.open))));
-  bindHome();
+  bindHome();bindExtras();
   q('#btnBrokerRead')?.addEventListener('click',refreshBrokerAccount);
   qa('[data-broker-account]').forEach(el=>el.addEventListener('click',()=>selectBrokerAccount(el.dataset.brokerAccount)));
   q('#btnAnalysisCopy')?.addEventListener('click',async()=>{

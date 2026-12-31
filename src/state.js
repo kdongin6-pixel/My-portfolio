@@ -22,7 +22,7 @@ export let S={
   agentImports:[],
   kisMirror:null,
   meritzMirror:null,meritzApproval:null,
-  saleCosts:{},
+  saleCosts:{},extras:{},
   snapshots:[],
   intradaySnaps:[],
   journal:[],
@@ -62,7 +62,7 @@ export function load(){
       S.txns=d.txns||[];
       S.agentImports=d.agentImports||[];
       S.kisIsaSettlement=d.kisIsaSettlement||null;
-      S.saleCosts=d.saleCosts||{};
+      S.saleCosts=d.saleCosts||{};S.extras=d.extras||{};
       S.updatedAt=d.updatedAt||null;
       S.snapshots=(d.snapshots||[]).filter(s=>s&&!isNaN(s.totalKRW));
       S.intradaySnaps=d.intradaySnaps||[];
@@ -132,7 +132,7 @@ export function save(){
   localStorage.setItem("pf_v3",JSON.stringify({
     stocks:S.stocks,cash:S.cash,cashTxns:S.cashTxns,txns:S.txns,agentImports:S.agentImports,
     snapshots:S.snapshots,intradaySnaps:S.intradaySnaps,journal:S.journal,journalDeletedIds:S.journalDeletedIds,
-    tags:S.tags,tagColors:S.tagColors,rate:S.rate,kisIsaSettlement:S.kisIsaSettlement,saleCosts:S.saleCosts,
+    tags:S.tags,tagColors:S.tagColors,rate:S.rate,kisIsaSettlement:S.kisIsaSettlement,saleCosts:S.saleCosts,extras:S.extras,
     updatedAt:S.updatedAt
   }));
   scheduleCloudSave();

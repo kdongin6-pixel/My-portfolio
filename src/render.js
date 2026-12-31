@@ -8,6 +8,7 @@ import {mkMarket} from './market-ui.js';
 import {mkBrokerAccount} from './broker-account-ui.js';
 import {renderBenchmarkView} from './benchmark-ui.js';
 import {mkHome} from './home-ui.js';
+import {mkIsa,mkIncome} from './extras-ui.js';
 import {returnSnapshots} from './returns.js';
 import {bind} from './bind.js';
 
@@ -32,6 +33,8 @@ export function render(){
   if(S.tab==="market")app.appendChild(mkMarket());
   if(S.tab==="journal")app.appendChild(mkJournal());
   if(S.tab==="txn")app.appendChild(mkTxn());
+  if(S.tab==="isa")app.appendChild(mkIsa());
+  if(S.tab==="income")app.appendChild(mkIncome());
   if(S.tab==="benchmark"){
     const view=document.createElement('div');
     view.innerHTML=renderBenchmarkView({snapshots:returnSnapshots(S)},S);

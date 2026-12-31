@@ -703,3 +703,19 @@ body{font-weight:400}button{color:var(--text)}b,strong,h1,h2,h3,h4,h5,h6,button{
 .journal-add{padding:0 20px}.paper-screen .journal-cat{font-size:max(12px,.8rem)}
 .paper-footer{color:var(--text-tertiary);font-size:12px}
 @media(max-width:899px){.home{gap:36px}.drawer{inset:0 0 0 auto;transform:translateX(105%)}}
+
+/* Balance check, targets, dividends, tax, ISA plans */
+.text-btn{min-height:44px;margin:-12px 0;padding:0 0 0 12px;border:0;background:transparent;font:inherit;font-size:max(12px,.93rem);color:var(--text-secondary)}
+.text-btn.home-link{color:var(--text);font-weight:600}.text-btn:disabled{opacity:.5}
+.text-btn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.home-row small{display:block}.home-row .text-btn{display:block;margin:-6px 0 -12px auto}
+.check-diff{padding-left:16px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.targets{padding:32px 20px 24px;max-width:880px}
+.target-row,.isa-plan{padding:12px 0}.target-row p,.isa-plan p{display:flex;justify-content:space-between;gap:12px}.target-row b,.isa-plan b{font-weight:500;overflow-wrap:anywhere}.target-row p span,.isa-plan p span{flex:none}
+.target-row small,.isa-plan small{font-size:max(12px,.87rem);color:var(--text-tertiary)}
+.target-bar{position:relative;height:8px;margin:8px 0;background:var(--raised)}.target-bar i{display:block;height:100%;background:var(--text-tertiary)}.target-bar u{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--text)}
+.isa-days{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:12px 0 8px;padding:0;list-style:none;text-align:center}
+.isa-days i{display:block;height:24px;border-radius:4px;background:var(--raised)}.isa-days .done i{background:var(--text)}.isa-days .unknown i{background:transparent;border:1px dashed var(--text-tertiary)}.isa-days small{display:block;margin-top:4px;font-size:12px;letter-spacing:-.04em;white-space:nowrap}
+.pick-row{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 0;color:var(--text)}.pick-row input{flex:none;width:20px;height:20px}.pick-row span{flex:1;min-width:0;overflow-wrap:anywhere}.pick-row small{display:block;color:var(--text-tertiary)}.pick-row b{font-weight:500}
+.field .pick-row{display:flex;margin:0;font-size:1rem;font-weight:500;color:var(--text)}.field .pick-row input{width:20px;min-height:20px;height:20px;padding:0}

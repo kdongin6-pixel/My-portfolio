@@ -14,7 +14,7 @@ export function createBrokerAccountSelection(storage){
  return {get:()=>selected,select(value){if(!['meritz','kis'].includes(value)||value===selected)return false;selected=value;try{storage?.setItem('pf_broker_account',value);}catch{}return true;}};
 }
 const brokerSelection=createBrokerAccountSelection(typeof localStorage==='undefined'?null:localStorage);
-const brokerReaders=Object.fromEntries(['meritz','kis'].map(provider=>[provider,createBrokerAccountReader({provider,getUrl:getApiUrl,getSecret:getApiSecret,onChange:()=>{if(S.tab==='broker'&&brokerSelection.get()===provider)render();}})]));
+const brokerReaders=Object.fromEntries(['meritz','kis'].map(provider=>[provider,createBrokerAccountReader({provider,getUrl:getApiUrl,getSecret:getApiSecret,onChange:()=>{if(S.tab==='home'||(S.tab==='broker'&&brokerSelection.get()===provider))render();}})]));
 const brokerAutoReads=Object.fromEntries(Object.entries(brokerReaders).map(([key,reader])=>[key,createBrokerAccountAutoRead({reader})]));
 export function setBrokerAccountActive(active){for(const [key,auto] of Object.entries(brokerAutoReads))auto.update(active&&key===brokerSelection.get(),document.visibilityState==='visible');}
 export function selectBrokerAccount(provider){if(!brokerSelection.select(provider))return;for(const auto of Object.values(brokerAutoReads))auto.stop();render();if(S.tab==='broker'&&document.visibilityState==='visible'){const reader=brokerReaders[provider];if(!reader.getState().autoPaused)void reader.refresh();setBrokerAccountActive(true);}}
@@ -30,4 +30,7 @@ export function mkBrokerAccount(){
  d.innerHTML=addPaperClass(html,/<button\b(?=[^>]*\bid="btnBrokerRead")[^>]*>/g,'paper-button-accent');
  return d;
 }
+// For the balance check: read results stay in memory and are never saved with the ledger.
+export const brokerSnapshots=()=>[['meritz','메리츠증권'],['kis','ISA']].map(([provider,acct])=>{const {snapshot,loading,stale,error}=brokerReaders[provider].getState();return {acct,snapshot,loading,stale,error};});
+export const refreshBrokerSnapshots=()=>Promise.all(Object.values(brokerReaders).map(r=>r.refresh()));
 export async function refreshBrokerAccount(){await brokerReaders[brokerSelection.get()].refresh();}

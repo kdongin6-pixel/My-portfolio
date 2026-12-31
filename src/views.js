@@ -14,6 +14,7 @@ import {filterHoldings,sortHoldings,HOLDING_SORTS} from './holdings-table.js';
 import {liveToday,periodStart,saleCostModal,mirrorModal} from './home-ui.js';
 import {periodReturn} from './returns.js';
 import {allocationHtml} from './allocation.js';
+import {targetHtml,EXTRA_MODALS} from './extras-ui.js';
 import {getAnthropicKey,getShotFiles} from './vision.js';
 import {analysisTag,calcStress,calcPerformanceAttribution,calcDayAttribution,calcRiskBudget,RISK_BUDGETS} from './intelligence.js';
 
@@ -48,7 +49,7 @@ export const NAV=[
   {label:'홈',icon:'home',tabs:[['home','홈']]},
   {label:'자산',icon:'list',tabs:[['list','종목'],['chart','비중'],['broker','실계좌']]},
   {label:'분석',icon:'trend',tabs:[['trend','추이'],['analysis','손익·위험'],['benchmark','시장 비교'],['market','시장']]},
-  {label:'기록',icon:'journal',tabs:[['txn','거래'],['journal','일지']]}
+  {label:'기록',icon:'journal',tabs:[['txn','거래'],['isa','모으기'],['income','배당·세금'],['journal','일지']]}
 ];
 const inMenu=menu=>menu.tabs.some(([id])=>id===S.tab);
 const menuButtons=()=>NAV.map(menu=>`<button type="button" class="tab ${inMenu(menu)?'on':''}" data-tab="${menu.tabs[0][0]}" ${inMenu(menu)?'aria-current="page"':''}>${navIcon(menu.icon)}<span>${menu.label}</span></button>`).join('');
@@ -203,7 +204,7 @@ function unavailableValuation(){const d=document.createElement('div');d.classNam
 export function mkChart(){
   if(valuationUnavailable())return unavailableValuation();
   const d=document.createElement("div");
-  d.innerHTML=allocationHtml(S);
+  d.innerHTML=allocationHtml(S)+targetHtml(S);
   return d;
 }
 
@@ -352,6 +353,7 @@ export function mkModal(){
   if(S.modal.type==="stockDetail"||S.modal.type==="stockAction"){const s=S.stocks.find(x=>x.id===S.modal.stockId);if(s)d.innerHTML=paperModal(holdingDetail(S,s)).replace('paper-button" id="actBuy"','paper-button paper-button-accent" id="actBuy"');return d;}
 
   if(S.modal.type==="saleCosts"){d.innerHTML=paperModal(saleCostModal(S));return d;}
+  if(EXTRA_MODALS[S.modal.type]){d.innerHTML=paperModal(EXTRA_MODALS[S.modal.type]());return d;}
   if(S.modal.type==="mirrorPending"){d.innerHTML=paperModal(mirrorModal(S));return d;}
   if(S.modal.type==="exportText"){d.innerHTML=paperModal(`<div class="modal" role="dialog" aria-modal="true" aria-label="분석용 잔고 복사" tabindex="-1"><button id="mc" class="modal-close" aria-label="닫기">×</button><p>클립보드 접근이 차단되었습니다. 아래 텍스트를 직접 선택해 복사하세요.</p><textarea readonly aria-label="분석용 잔고" rows="14">${esc(S.modal.text)}</textarea><button id="mc2" class="mbtn mbtn-pri">닫기</button></div>`);return d;}
   if(S.modal.type==="trade"){

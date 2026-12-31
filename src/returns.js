@@ -1,4 +1,5 @@
 // Gains without deposits and withdrawals. Read-only calculations shared by every screen that shows a return.
+import {dividendList} from './extras.js';
 const num=v=>Number.isFinite(Number(v))?Number(v):0;
 // "2026. 12. 3." / "2026-12-03" -> "2026-12-03" (empty if unparsable)
 export const dateKey=d=>{const m=String(d||'').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);return m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:'';};
@@ -13,16 +14,17 @@ const sumFlows=(flows,after,upto,rate)=>flows.reduce((a,f)=>f.date>after&&f.date
 //  - it cancels against a neighbouring day: a trade booked a day late, not a deposit
 //  - the total jumped by about the same amount: an unrecorded deposit or withdrawal
 //  - the day still moved over 6%: holdings and cash were out of step, so the day is left out
-export function dailyGains(snapshots,txns=[],cashTxns=[]){
+// `dividends` raise cash but are earnings: they explain a cash move without counting as a deposit.
+export function dailyGains(snapshots,txns=[],cashTxns=[],dividends=[]){
   const snaps=(snapshots||[]).filter(s=>s&&s.date&&num(s.totalKRW)>0).sort((a,b)=>a.date.localeCompare(b.date));
   const trades=flowsByDate(txns,t=>(t.mode==='buy'?1:-1)*(num(t.totalAmount)||num(t.qty)*num(t.price)));
-  const deposits=flowsByDate(cashTxns,t=>(t.mode==='out'?-1:1)*num(t.amount));
+  const deposits=flowsByDate(cashTxns,t=>(t.mode==='out'?-1:1)*num(t.amount)),income=flowsByDate(dividends,d=>num(d.amount));
   const days=[];
   for(let i=1;i<snaps.length;i++){
     const a=snaps[i-1],b=snaps[i],rate=num(b.rate)||1;
     const recorded=sumFlows(deposits,a.date,b.date,rate),known=Number.isFinite(a.cashKRW)&&Number.isFinite(b.cashKRW);
     days.push({date:b.date,base:num(a.totalKRW),move:num(b.totalKRW)-num(a.totalKRW)-recorded,recorded,
-      loose:known?b.cashKRW-a.cashKRW+sumFlows(trades,a.date,b.date,rate)-recorded:0});
+      loose:known?b.cashKRW-a.cashKRW+sumFlows(trades,a.date,b.date,rate)-recorded-sumFlows(income,a.date,b.date,rate):0});
   }
   return days.map((d,i)=>{
     const late=[days[i-1],days[i+1]].some(n=>n&&Math.abs(n.loose+d.loose)<Math.abs(d.loose)*.15);
@@ -33,12 +35,17 @@ export function dailyGains(snapshots,txns=[],cashTxns=[]){
   });
 }
 
+const gainsOf=(state,snapshots)=>{
+  const dividends=dividendList(state),booked=new Set(dividends.filter(d=>d.booked).map(d=>d.key));
+  return dailyGains(snapshots,state.txns,(state.cashTxns||[]).filter(t=>!booked.has(`cash:${t?.id}`)),dividends);
+};
+
 // Chained return from the first snapshot on or after `from`: {points:[{date,pct}], pct, gain, skipped, estimated} or null.
 export function periodReturn(state,from=''){
   const dates=(state.snapshots||[]).filter(s=>s&&s.date>=from&&num(s.totalKRW)>0).map(s=>s.date).sort();
   if(dates.length<2)return null;
   // Computed over the full history so the first day in range still sees its neighbours.
-  const days=dailyGains(state.snapshots,state.txns,state.cashTxns).filter(d=>d.date>dates[0]);
+  const days=gainsOf(state,state.snapshots).filter(d=>d.date>dates[0]);
   let index=1;
   const points=[{date:dates[0],pct:0}];
   for(const d of days){index*=Math.max(0,1+d.gain/d.base);points.push({date:d.date,pct:(index-1)*100});}
@@ -58,7 +65,7 @@ export function todayChange(state,today,live){
   const past=(state.snapshots||[]).filter(s=>s&&s.date<today&&num(s.totalKRW)>0).sort((a,b)=>a.date.localeCompare(b.date));
   const prev=past.at(-1),rate=num(state.rate);
   if(!prev||!(rate>0)||!live)return null;
-  const day=dailyGains([...past,{date:today,totalKRW:live.totalKRW,cashKRW:live.cashKRW,rate}],state.txns,state.cashTxns).at(-1);
+  const day=gainsOf(state,[...past,{date:today,totalKRW:live.totalKRW,cashKRW:live.cashKRW,rate}]).at(-1);
   if(day.skipped)return null;
   const usd=(state.stocks||[]).reduce((a,s)=>a+(s.curr==='USD'?num(s.qty)*num(s.cur):0),0)+Object.values(state.cash||{}).reduce((a,c)=>a+num(c?.USD),0);
   const effect=num(prev.rate)>0?usd*(rate-prev.rate):0,fx=liveRate(prev)&&state.rateAsOf?effect:null;

@@ -1,3 +1,10 @@
+// Owner-entered extras: one flat map, the newest entry per key wins (deletions are entries too).
+export function mergeExtras(a,b){
+  const out={...a};
+  for(const [key,value] of Object.entries(b||{}))if(value&&(!out[key]||String(value.at||'')>String(out[key].at||'')))out[key]=value;
+  return out;
+}
+
 function timestamp(value){
   const parsed=Date.parse(value||'');
   return Number.isFinite(parsed)?parsed:0;
@@ -133,9 +140,10 @@ export function mergeCloudState(local,remote,{baseRevision,remoteRevision}={}){
     const cashTxns=mergeUnique(local?.cashTxns,remote.cashTxns,{protectedOnly:true});
     const agentImports=mergeUnique(local?.agentImports,remote.agentImports);
     const saleCosts={...remote.saleCosts,...local?.saleCosts};
-    const changed=Object.keys(saleCosts).length!==Object.keys(local?.saleCosts||{}).length||txns.length!==(local?.txns||[]).length||cashTxns.length!==(local?.cashTxns||[]).length||agentImports.length!==(local?.agentImports||[]).length;
+    const extras=mergeExtras(local?.extras,remote.extras);
+    const changed=stable(extras)!==stable(local?.extras||{})||Object.keys(saleCosts).length!==Object.keys(local?.saleCosts||{}).length||txns.length!==(local?.txns||[]).length||cashTxns.length!==(local?.cashTxns||[]).length||agentImports.length!==(local?.agentImports||[]).length;
     if(!changed&&!notesChanged)return{applied:false,state:local};
-    return{applied:true,state:{...local,...mergedNotes,txns,cashTxns,agentImports,saleCosts}};
+    return{applied:true,state:{...local,...mergedNotes,txns,cashTxns,agentImports,saleCosts,extras}};
   }
 
   // When stale local values are replaced, unsaved local ledger entries must leave the ledger too: their effect is not
@@ -152,6 +160,7 @@ export function mergeCloudState(local,remote,{baseRevision,remoteRevision}={}){
     cashTxns:staleLocal?(Array.isArray(remote.cashTxns)?[...remote.cashTxns]:[]):mergeUnique(remote.cashTxns,local?.cashTxns),
     agentImports:mergeUnique(remote.agentImports,local?.agentImports),
     saleCosts:{...local?.saleCosts,...remote.saleCosts},
+    extras:mergeExtras(remote.extras,local?.extras),
     snapshots:mergeSnapshots(local?.snapshots,remote.snapshots,'date'),
     intradaySnaps:mergeSnapshots(local?.intradaySnaps,remote.intradaySnaps,'dt'),
     ...mergedNotes,

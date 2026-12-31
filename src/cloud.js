@@ -23,7 +23,7 @@ export async function saveToCloud(){
       snapshots:S.snapshots,intradaySnaps:S.intradaySnaps,journal:S.journal,journalDeletedIds:S.journalDeletedIds,
       tags:S.tags,tagColors:S.tagColors,rate:S.rate,
       ...(S.kisIsaSettlement!=null?{kisIsaSettlement:S.kisIsaSettlement}:{}),
-      saleCosts:S.saleCosts||{},
+      saleCosts:S.saleCosts||{},extras:S.extras||{},
       ...(S.meritzApproval?{meritzApproval:S.meritzApproval}:{}),
       updatedAt:new Date().toISOString()
     };
@@ -164,7 +164,7 @@ export async function loadFromCloud(showAlert,options={}){
     const holdings=S.stocks.filter(s=>Number(s.qty)>0);
     priceCount=holdings.filter(s=>quoteInfo(s).confirmed).length;
     updateTodaySnapshot();updateIntradaySnap();
-    localStorage.setItem("pf_v3",JSON.stringify({stocks:S.stocks,cash:S.cash,cashTxns:S.cashTxns,txns:S.txns,agentImports:S.agentImports,saleCosts:S.saleCosts,snapshots:S.snapshots,intradaySnaps:S.intradaySnaps,journal:S.journal,journalDeletedIds:S.journalDeletedIds,tags:S.tags,tagColors:S.tagColors,rate:S.rate,kisIsaSettlement:S.kisIsaSettlement,updatedAt:S.updatedAt}));
+    localStorage.setItem("pf_v3",JSON.stringify({stocks:S.stocks,cash:S.cash,cashTxns:S.cashTxns,txns:S.txns,agentImports:S.agentImports,saleCosts:S.saleCosts,extras:S.extras,snapshots:S.snapshots,intradaySnaps:S.intradaySnaps,journal:S.journal,journalDeletedIds:S.journalDeletedIds,tags:S.tags,tagColors:S.tagColors,rate:S.rate,kisIsaSettlement:S.kisIsaSettlement,updatedAt:S.updatedAt}));
     S.cloudStatus="saved";
     S.lastCloudSync=new Date();
     const confirmed=holdings.filter(s=>quoteInfo(s).confirmed);
