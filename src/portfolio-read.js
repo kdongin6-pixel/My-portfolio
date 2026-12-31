@@ -23,8 +23,9 @@ export function quoteInfo(s,now=Date.now()){
  const cached=!!m.cached||/cache|fallback/.test(m.quoteSource||m.source||'');
  const source=m.quoteSource||m.source||'미확인';
  const requestedMs=requestedAt?Date.parse(requestedAt):NaN,ageMs=Number.isFinite(requestedMs)?now-requestedMs:null;
- const meritz=source.startsWith('meritz-openapi');
- return {valid:positive(s.cur),cached,ageMs,confirmed:positive(s.cur)&&!m.failed&&meritz&&ageMs!==null&&ageMs>=0&&ageMs<=QUOTE_CONFIRM_WINDOW_MS,source,observedAt,requestedAt,session:m.quoteSession||m.session||'unknown',mode,reason:m.reason||m.error||null};
+ // The server stamps a read time only on quotes it fetched itself; an unstamped Yahoo price stays unconfirmed through ageMs.
+ const trusted=source.startsWith('meritz-openapi')||source==='yahoo';
+ return {valid:positive(s.cur),cached,ageMs,confirmed:positive(s.cur)&&!m.failed&&trusted&&ageMs!==null&&ageMs>=0&&ageMs<=QUOTE_CONFIRM_WINDOW_MS,source,observedAt,requestedAt,session:m.quoteSession||m.session||'unknown',mode,reason:m.reason||m.error||null};
 }
 export function valuation(stocks,rate,now){
  const rows=stocks.filter(s=>positive(s.qty)).map(s=>{

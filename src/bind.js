@@ -10,17 +10,15 @@ import {syncSheets,loadMarketData} from './cloud.js';
 import {execTrade,undoTrade,execCash,undoCashTxn,execJournal,delJournal} from './trades.js';
 import {getAnthropicKey,setAnthropicKey,setShotFiles,getShotFiles,clearShotFiles,parseScreenshots,applyParsed} from './vision.js';
 import {render} from './render.js';
-import {tableUI,sortTableBy} from './views.js';
+import {tableUI} from './views.js';
 import {analysisExport} from './portfolio-export.js';
 import {refreshBrokerAccount,setBrokerAccountActive,selectBrokerAccount} from './broker-account-ui.js';
-let detailFocusId=null,detailScrollY=0,detailDrawerScroll=null,drawerOpen=false,resizeHandler=null,holdingsScrollTop=0;
+let detailFocusId=null,detailScrollY=0,drawerOpen=false,resizeHandler=null;
 
 export function bind(){
   const q=s=>document.querySelector(s);
   const qa=s=>document.querySelectorAll(s);
   const drawer=q('#drawer'),toggle=q('#drawerToggle'),scrim=q('#drawerScrim');
-  const holdingsScroll=q('.drawer-holdings-scroll');
-  if(holdingsScroll){holdingsScroll.scrollTop=holdingsScrollTop;holdingsScroll.addEventListener('scroll',()=>{holdingsScrollTop=holdingsScroll.scrollTop;});}
   const desktop=()=>typeof matchMedia==='function'&&matchMedia('(min-width: 900px)').matches;
   const setDrawer=(open,focus=true)=>{
     if(!drawer)return;
@@ -60,8 +58,8 @@ export function bind(){
   };
   if(googleButton){drawGoogleButton();if(!window.google?.accounts?.id)window.addEventListener('google-identity-ready',drawGoogleButton,{once:true});}
   q('#googleSignOut')?.addEventListener('click',()=>{clearIdToken();S.modal={type:'settings'};render();});
-  const close=()=>{S.modal=null;if(detailDrawerScroll!==null)drawerOpen=true;render();if(detailFocusId!==null){const d=document.querySelector('.drawer-holdings-scroll');if(detailDrawerScroll!==null&&d)d.scrollTop=detailDrawerScroll;document.querySelector(`${detailDrawerScroll!==null?'#drawer ':''}[data-detail="${CSS.escape(String(detailFocusId))}"]`)?.focus({preventScroll:true});window.scrollTo(0,detailScrollY);detailFocusId=null;detailDrawerScroll=null;}};
-  qa('[data-detail]').forEach(b=>b.addEventListener('click',()=>{detailFocusId=b.dataset.detail;detailScrollY=window.scrollY;detailDrawerScroll=drawer?.contains(b)?holdingsScroll?.scrollTop??0:null;S.modal={type:"stockDetail",stockId:Number(b.dataset.detail)};render();}));
+  const close=()=>{S.modal=null;render();if(detailFocusId!==null){document.querySelector(`[data-detail="${CSS.escape(String(detailFocusId))}"]`)?.focus({preventScroll:true});window.scrollTo(0,detailScrollY);detailFocusId=null;}};
+  qa('[data-detail]').forEach(b=>b.addEventListener('click',()=>{detailFocusId=b.dataset.detail;detailScrollY=window.scrollY;S.modal={type:"stockDetail",stockId:Number(b.dataset.detail)};render();}));
   qa('.session-section').forEach(section=>section.addEventListener('toggle',()=>section.querySelector('summary')?.setAttribute('aria-expanded',String(section.open))));
   bindHome();
   q('#btnBrokerRead')?.addEventListener('click',refreshBrokerAccount);
@@ -88,8 +86,6 @@ export function bind(){
   const updateHoldingSearch=e=>{const pos=e.target.selectionStart;tableUI.query=e.target.value;if(e.isComposing)return;render();const input=document.querySelector('#holdingSearch');input?.focus({preventScroll:true});input?.setSelectionRange(pos,pos);};
   q('#holdingSearch')?.addEventListener('input',updateHoldingSearch);
   q('#holdingSearch')?.addEventListener('compositionend',updateHoldingSearch);
-  q('#holdingAccount')?.addEventListener('change',e=>{tableUI.account=e.target.value;render();document.querySelector('#holdingAccount')?.focus({preventScroll:true});});
-  qa('[data-table-sort]').forEach(b=>b.addEventListener('click',()=>{const key=b.dataset.tableSort;sortTableBy(key);render();document.querySelector(`[data-table-sort="${key}"]`)?.focus({preventScroll:true});}));
   q("#btnSettings")?.addEventListener("click",()=>{S.modal={type:"settings"};render();});
   q("#saveApiUrl")?.addEventListener("click",()=>{
     const url=q("#apiUrlInp")?.value?.trim();
@@ -154,12 +150,10 @@ export function bind(){
   q("#shotBack")?.addEventListener("click",()=>{S.modal={type:"screenshot"};render();});
 
   q("#btnCashToggle")?.addEventListener("click",()=>{S.showCash=!S.showCash;render();});
-  q("#btnTrendToggle")?.addEventListener("click",()=>{S.showTrend=!S.showTrend;render();});
   q("#mc")?.addEventListener("click",close);
   q("#mc2")?.addEventListener("click",close);
   q("#mbg")?.addEventListener("click",e=>{if(e.target===q("#mbg"))close();});
-  qa(".flt[data-acct]").forEach(el=>el.addEventListener("click",()=>{const inDrawer=drawer?.contains(el),acct=el.dataset.acct;S.acct=acct;render();if(inDrawer)[...document.querySelectorAll('#drawer .flt[data-acct]')].find(x=>x.dataset.acct===acct)?.focus({preventScroll:true});}));
-  qa("[data-goto-market]").forEach(el=>el.addEventListener("click",()=>{S.tab="market";render();loadMarketData();}));
+  qa(".flt[data-acct]").forEach(el=>el.addEventListener("click",()=>{const acct=el.dataset.acct;S.acct=acct;render();[...document.querySelectorAll('.flt[data-acct]')].find(x=>x.dataset.acct===acct)?.focus({preventScroll:true});}));
   qa(".tab[data-tab]").forEach(el=>el.addEventListener("click",()=>{
     drawerOpen=false;S.tab=el.dataset.tab;render();
     const sub=document.querySelector(`.subtabs [data-tab="${S.tab}"]`);
@@ -173,11 +167,7 @@ export function bind(){
   if(S.tab==="market")bindMarketHistory();
   if(S.tab==="market"&&!S.marketData&&!S.marketLoading)setTimeout(loadMarketData,50);
   qa(".flt[data-wmode]").forEach(el=>el.addEventListener("click",()=>{S.wMode=el.dataset.wmode;render();}));
-  qa("[data-cview]").forEach(el=>el.addEventListener("click",()=>{S.chartView=el.dataset.cview;render();}));
-  q("#sortSelect")?.addEventListener("change",e=>{S.sortBy=e.target.value;render();});
-  q("#sortDirBtn")?.addEventListener("click",()=>{S.sortDir=S.sortDir==="desc"?"asc":"desc";render();});
-  q('#drawerSort')?.addEventListener('change',e=>{S.sortBy=e.target.value;render();q('#drawerSort')?.focus({preventScroll:true});});
-  q('#drawerSortDir')?.addEventListener('click',()=>{S.sortDir=S.sortDir==='desc'?'asc':'desc';render();q('#drawerSortDir')?.focus({preventScroll:true});});
+  q("#sortSelect")?.addEventListener("change",e=>{S.sortBy=e.target.value;render();q('#sortSelect')?.focus({preventScroll:true});});
   q("#btnView")?.addEventListener("click",()=>{S.viewMode=S.viewMode==="table"?"card":"table";render();});
   qa("[data-action]").forEach(b=>b.addEventListener("click",e=>{
     e.stopPropagation();

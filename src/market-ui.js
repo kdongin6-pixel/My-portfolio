@@ -17,16 +17,6 @@ function paperMarket(html){
     .replace(/class="mkt-tab-btn/g,'class="paper-button mkt-tab-btn');
 }
 
-export function mkMarketPanel(){
-  const data=S.marketData||[];
-  const keys=['IXIC','SPX','KOSPI','VIX','DXY','USDKRW','GOLD','BTC'];
-  return `<button class="today-strip" data-goto-market="1" aria-label="시장 현황 보기">${keys.map(key=>{
-    const c=MARKET_CFG.find(item=>item.key===key),m=data.find(item=>item.key===key);
-    const value=Number.isFinite(m?.price)&&m.price>0?fmtMktPrice(m.price,c.fmt)+(c.fmt==='krw'?'원':''):'—';
-    return `<span class="market-panel-item"><span>${c.label}</span><span class="market-panel-value">${value}</span></span>`;
-  }).join('')}</button>`;
-}
-
 function mkSparkSvg(weekly,daily,key,w,h,history){
   if(!w)w=68;if(!h)h=26;
   const up=(weekly||0)>=0;
@@ -257,7 +247,7 @@ export function mkMarket(){
   const sectorList=MARKET_CFG.filter(c=>c.sec==='섹터').map(c=>({...c,sub:c.key}));
   const heatmap=squarify(sectorList.map(c=>({id:c.key,weight:1}))).map(r=>{
     const sector=sectorList.find(c=>c.key===r.id),change=gv(r.id)?.daily;
-    const valid=Number.isFinite(change),color=!valid||change===0?'#8b8984':change>0?'#c23b32':'#2f63b5';
+    const valid=Number.isFinite(change),color=!valid||change===0?'#85858b':change>0?'#d6303a':'#2563c9';
     const pct=valid?`${change>0?'+':''}${change.toFixed(2)}%`:'—';
     return `<div class="sector-tile" style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%;background:${color}" title="${sector.label} ${r.id} ${pct}"><span>${sector.label}</span><span>${pct}</span></div>`;
   }).join('');

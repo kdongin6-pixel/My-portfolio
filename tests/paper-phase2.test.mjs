@@ -23,7 +23,7 @@ test('phone holdings use explicit left and right columns while desktop headers s
 
 test('shared paper primitives use theme tokens and responsive grid',()=>{
  for(const selector of ['.paper-card','.paper-section-heading','.paper-input','.paper-button','.paper-button-accent','.paper-gain','.paper-loss','.paper-nums','.paper-grid']) assert.ok(rule(selector),selector);
- assert.match(rule('.paper-card'),/background:var\(--surface\).*border:1px solid var\(--border\)/);
+ assert.match(rule('.paper-card'),/background:var\(--surface\)/);
  assert.match(rule('.paper-button-accent'),/background:var\(--accent\)/);
  assert.match(rule('.paper-gain'),/color:var\(--gain\)/);
  assert.match(rule('.paper-loss'),/color:var\(--loss\)/);

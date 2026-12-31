@@ -10,47 +10,36 @@ import {getGoogleClientId,getIdToken} from './auth.js';
 import {valuation,portfolioStatus} from './portfolio-read.js';
 import {valuationCashKRW} from './settlement-value.js';
 import {dataNotice,holdingCards,holdingDetail,esc,safeColor,saleResultText} from './holdings-ui.js';
-import {filterHoldings,sortHoldings,toggleSort,topGainLoss,returnPercent} from './holdings-table.js';
+import {filterHoldings,sortHoldings,HOLDING_SORTS} from './holdings-table.js';
 import {liveToday,periodStart,saleCostModal,mirrorModal} from './home-ui.js';
 import {periodReturn} from './returns.js';
+import {allocationHtml} from './allocation.js';
 import {getAnthropicKey,getShotFiles} from './vision.js';
-import {mkMarketPanel} from './market-ui.js';
 import {analysisTag,calcStress,calcPerformanceAttribution,calcDayAttribution,calcRiskBudget,RISK_BUDGETS} from './intelligence.js';
 
 const navIcons={home:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',list:'<path d="M4 6h16M4 12h16M4 18h16"/>',trend:'<path d="M4 18V6M4 18h16M7 14l4-4 3 2 5-6"/>',journal:'<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>'};
 const navIcon=name=>`<svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${navIcons[name]}</svg>`;
-export const tableUI={query:'',account:'전체',sort:{key:'value',direction:'desc'}};
-export function sortTableBy(key){tableUI.sort=toggleSort(tableUI.sort,key);}
+const barIcon=path=>`<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+const drawerToggle=`<button class="drawer-toggle" id="drawerToggle" aria-label="메뉴 열기" aria-expanded="false" aria-controls="drawer">${barIcon('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>')}</button>`;
+const screenTitle=()=>S.tab==='home'?new Intl.DateTimeFormat('ko-KR',{month:'long',day:'numeric'}).format(new Date()):NAV.find(inMenu)?.label||'포트폴리오';
+export const tableUI={query:''};
 
 export function mkHdr(){
   if(S.tab==='broker'){
     const d=document.createElement('div');d.className='hdr';
-    d.innerHTML='<div class="hdr-row1"><button class="drawer-toggle" id="drawerToggle" aria-label="메뉴 열기" aria-expanded="false" aria-controls="drawer">☰</button><div class="hdr-title">실계좌 · 조회 전용</div></div><p class="broker-meta">사용자 원장과 분리된 증권사 REST 조회</p>';
+    d.innerHTML='<div class="hdr-row1"><h1 class="hdr-title">자산</h1>'+drawerToggle+'</div><p class="broker-meta">사용자 원장과 분리된 증권사 REST 조회</p>';
     return d;
   }
 
-  const fl=filt(),coverage=portfolioStatus({...S,stocks:fl},!!getApiUrl()&&!!getApiSecret());
-  const ready=S.readStatus==="success"||fl.length>0;
-  const complete=coverage.confirmed===coverage.total&&coverage.covered===coverage.total;
-  const tot=coverage.valueKRW+filtCashKRW();
-  const inv=fl.reduce((a,s)=>a+(s.curr==="USD"?s.qty*s.avg*S.rate:s.qty*s.avg),0);
-  const pnl=coverage.valueKRW-inv;
-  const pct=inv>0?pnl/inv*100:0;
   const d=document.createElement("div");d.className="hdr";
   d.innerHTML=`
     <div class="hdr-row1">
-      <button class="drawer-toggle" id="drawerToggle" aria-label="메뉴 열기" aria-expanded="false" aria-controls="drawer">☰</button><div class="hdr-title">포트폴리오</div><span id="cloudBadge" aria-label="연결 상태">●</span>
-      <button class="sync-btn" id="btnSync" aria-label="새로 조회">↻</button>
-
+      <h1 class="hdr-title">${screenTitle()}</h1><span id="cloudBadge" aria-label="연결 상태">●</span>
+      <button class="sync-btn" id="btnSync" aria-label="새로 조회">${barIcon('<path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4"/>')}</button>
+      ${drawerToggle}
     </div>
-    ${S.syncMsg?`<div class="msg-sync" style="background:${S.syncMsg.startsWith('✅')?'var(--gain-soft)':S.syncMsg.startsWith('❌')?'var(--loss-soft)':'var(--warning-soft)'};color:${S.syncMsg.startsWith('✅')?'var(--gain)':S.syncMsg.startsWith('❌')?'var(--loss)':'var(--warning)'}">${esc(S.syncMsg.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').trim())}</div>`:''}
-    ${S.tab==='home'?'':`${dataNotice(S,!!getApiUrl()&&!!getApiSecret())}
-    <div class="asset-cards paper-stats">
-      <div class="asset-card"><div class="ac-lbl">${complete?"총 자산":"확인 가능 자산 · 부분합계"}</div><div class="ac-val">${ready?"₩"+fK(tot):"—"}</div></div>
-      <div class="asset-card"><div class="ac-lbl">총 원가</div><div class="ac-val">${ready?'₩'+fK(inv):'—'}</div></div>
-      <div class="asset-card"><div class="ac-lbl">평가손익</div><div class="ac-val ${ready&&complete?(pnl>0?'pos':pnl<0?'neg':''):''}">${ready&&complete?'₩'+fK(pnl):'—'}</div></div>
-      <div class="asset-card"><div class="ac-lbl">수익률</div><div class="ac-val ${ready&&complete?(pct>0?'pos':pct<0?'neg':''):''}">${ready&&complete?fP(pct):'—'}</div></div>
-    </div>`}`;
+    ${S.syncMsg?`<div class="msg-sync">${esc(S.syncMsg.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').trim())}</div>`:''}
+    ${S.readStatus==='error'&&!['home','list'].includes(S.tab)?dataNotice(S,!!getApiUrl()&&!!getApiSecret()):''}`;
   return d;
 }
 
@@ -74,29 +63,11 @@ export function mkSubTabs(){
 
 export function mkTabs(){
   const d=document.createElement("div");
-  const fl=filt(), sorted=sortedHoldings(fl), coverage=portfolioStatus({...S,stocks:fl},!!getApiUrl()&&!!getApiSecret());
-  const inv=fl.reduce((a,s)=>a+(s.curr==='USD'?s.qty*s.avg*S.rate:s.qty*s.avg),0), pnl=coverage.valueKRW-inv;
-  const complete=coverage.confirmed===coverage.total&&coverage.covered===coverage.total,ready=S.readStatus==='success'||fl.length>0;
-  d.innerHTML=`<div class="drawer-scrim" id="drawerScrim" hidden></div><aside id="drawer" class="drawer" aria-label="포트폴리오 메뉴" aria-hidden="true"><div class="drawer-head"><b>포트폴리오</b><button id="drawerClose" aria-label="메뉴 닫기">×</button></div>
-    <div class="drawer-summary">총자산 ${ready?(complete?'₩':'부분합계 ₩')+fK(coverage.valueKRW+filtCashKRW()):'—'} · 평가손익 ${ready&&complete?'₩'+fK(pnl)+' · '+fP(inv>0?pnl/inv*100:0):'미확인'}</div>
-    <h2>메뉴</h2><nav class="drawer-nav" aria-label="주 메뉴">
-    ${menuButtons()}
-  </nav><section class="drawer-holdings" aria-label="보유 종목"><h2>보유 종목</h2><div class="drawer-filters">${[['전체','전체'],['메리츠증권','메리츠'],['ISA','ISA']].map(([id,label])=>`<button class="flt ${S.acct===id?'on':''}" data-acct="${id}" aria-pressed="${S.acct===id}">${label}</button>`).join('')}<select id="drawerSort" aria-label="보유 종목 정렬">${Object.entries({eval:'평가금액',pct:'수익률',pnl:'손익',wt:'비중'}).map(([id,label])=>`<option value="${id}" ${S.sortBy===id?'selected':''}>${label}</option>`).join('')}</select><button id="drawerSortDir" aria-label="정렬 방향 ${S.sortDir==='desc'?'내림차순':'오름차순'}">${S.sortDir==='desc'?'↓':'↑'}</button></div><div class="drawer-holdings-scroll" tabindex="0" aria-label="보유 종목 목록">${holdingCards(S,sorted)}</div></section><details class="drawer-actions"><summary>작업</summary><div role="group" aria-label="작업 메뉴"><button id="btnAdd">+ 종목</button><button id="btnShot">매매인식</button><button id="btnSettings">설정</button><button id="btnAnalysisCopy">분석용 잔고 복사</button><button id="btnAnalysisCsv">CSV 다운로드</button></div></details></aside><nav class="tabs paper-tabs" aria-label="하단 메뉴">${menuButtons()}</nav><div id="exportStatus" role="status" aria-live="polite"></div>`;
+  const actions=[['btnAdd','종목 추가'],['btnShot','매매 화면 인식'],['btnAnalysisCopy','분석용 잔고 복사'],['btnAnalysisCsv','CSV 내려받기'],['btnSettings','설정']];
+  d.innerHTML=`<div class="drawer-scrim" id="drawerScrim" hidden></div><aside id="drawer" class="drawer" aria-label="포트폴리오 메뉴" aria-hidden="true"><div class="drawer-head"><b>더보기</b><button id="drawerClose" aria-label="메뉴 닫기">×</button></div>
+    <nav class="drawer-nav" aria-label="주 메뉴">${menuButtons()}</nav>
+    <div class="drawer-actions" role="group" aria-label="작업 메뉴">${actions.map(([id,label])=>`<button type="button" id="${id}">${label}</button>`).join('')}</div></aside><nav class="tabs paper-tabs" aria-label="하단 메뉴">${menuButtons()}</nav><div id="exportStatus" role="status" aria-live="polite"></div>`;
   return d;
-}
-
-function sortedHoldings(fl){
-  return [...fl].sort((a,b)=>{
-    const aInvK=a.curr==="USD"?a.qty*a.avg*S.rate:a.qty*a.avg;
-    const bInvK=b.curr==="USD"?b.qty*b.avg*S.rate:b.qty*b.avg;
-    const aEvK=evK(a),bEvK=evK(b);
-    let av=0,bv=0;
-    if(S.sortBy==="eval"){av=aEvK;bv=bEvK;}
-    else if(S.sortBy==="pct"){av=aInvK>0?(aEvK-aInvK)/aInvK:0;bv=bInvK>0?(bEvK-bInvK)/bInvK:0;}
-    else if(S.sortBy==="pnl"){av=aEvK-aInvK;bv=bEvK-bInvK;}
-    else if(S.sortBy==="wt"){av=aEvK;bv=bEvK;}
-    return S.sortDir==="desc"?bv-av:av-bv;
-  });
 }
 
 // Gain and return for a period with deposits and withdrawals taken out.
@@ -112,16 +83,19 @@ function periodSummary(period){
   </div><p class="trend-note trend-full-row">입출금 제외${notes.length?' · '+notes.join(' · '):''}</p>`;
 }
 
+const signedWon=v=>(v>0?'+':v<0?'−':'')+fK(Math.abs(v))+'원';
+const toneOf=v=>v>0?'pos':v<0?'neg':'';
+function assetSummary(v,ready){
+  const cost=v.rows.reduce((a,r)=>a+(r.pnlKRW===null?0:r.costKRW),0),pnl=v.rows.reduce((a,r)=>a+(r.pnlKRW??0),0);
+  const missing=v.total-v.covered,old=v.covered-v.confirmed;
+  const notes=[missing?`시세를 모르는 ${missing}종목 제외`:'',old?`${old}종목은 이전 시세`:''].filter(Boolean);
+  return `<section class="asset-summary"><p class="home-label">${S.acct==='전체'?'총자산':(S.acct==='ISA'?'ISA':'메리츠')+' 자산'}</p><p class="home-total">${ready?fK(v.valueKRW+filtCashKRW())+'<small>원</small>':'—'}</p>${ready&&v.covered?`<p class="home-change ${toneOf(pnl)}">평가손익 ${signedWon(pnl)}${cost>0?` (${fP(pnl/cost*100)})`:''}</p>`:''}${ready?`<p class="home-note">주식 ${fK(v.valueKRW)}원 · 현금 ${fK(filtCashKRW())}원${notes.length?'<br>'+notes.join(' · '):''}</p>`:''}</section>`;
+}
+
 export function mkList(){
-  const fl=filt(),v=valuation(fl,S.rate),stockTot=v.valueKRW;
+  const fl=filt(),v=valuation(fl,S.rate);
   const available=S.readStatus==="success"||fl.length>0;
   const d=document.createElement("div");
-  const sorted=sortedHoldings(fl);
-
-  const SORT_LABELS={eval:"평가금액",pct:"수익률",pnl:"손익",wt:"비중"};
-  const sortOptions=Object.entries(SORT_LABELS)
-    .map(([k,l])=>`<option value="${k}" ${S.sortBy===k?'selected':''}>${l}</option>`)
-    .join('');
 
   // ── 현금 인라인 섹션 ──────────────────────────────
   const accts=["메리츠증권","ISA"];
@@ -163,52 +137,21 @@ export function mkList(){
     </button>
     ${S.showCash?`<div class="cash-inline">${cashCardsHtml}${cashTxnHtml}</div>`:''}`;
 
-  // ── 추이 인라인 섹션 ──────────────────────────────
-  const periods=[["1D","1일"],["1W","1주"],["1M","1달"],["3M","3달"],["1Y","1년"],["ALL","전체"]];
-  const periodBtns=periods.map(([k,l])=>`<button class="flt ${S.trendPeriod===k?'on':''}" data-period="${k}">${l}</button>`).join('');
-  const trendSummaryHtml=S.showTrend?periodSummary(S.trendPeriod)||'<div class="trend-empty">스냅샷 없음 — 매일 방문 시 자동 기록돼요</div>':'';
-  const trendSection=`<div class="trend-section">
-    <div class="trend-section-hdr" id="btnTrendToggle">
-      <span class="trend-section-title">추이 상세</span>
-      <span style="color:var(--text-secondary);font-size:max(12px,.82em)">${S.showTrend?'▲ 접기':'▼ 펼치기'}</span>
-    </div>
-    ${S.showTrend?`
-      ${trendSummaryHtml}
-      <div class="trend-chart-box">
-        <div class="trend-chart-title">보유 종목 평가수익률</div>
-        <div style="position:relative;height:130px;width:100%"><canvas id="trendPct"></canvas></div>
-      </div>
-    `:''}
-  </div>`;
-
-  const todayStripHtml=mkMarketPanel();
-
-  const filtersHtml=`<div class="filters">
-      <button class="flt ${S.acct==='전체'?'on':''}" data-acct="전체">전체</button>
-      <button class="flt ${S.acct==='메리츠증권'?'on':''}" data-acct="메리츠증권">메리츠</button>
-      <button class="flt ${S.acct==='ISA'?'on':''}" data-acct="ISA">ISA</button>
-      <select class="sort-select" id="sortSelect">${sortOptions}</select>
-      <button class="sort-dir-btn" id="sortDirBtn" title="정렬 방향">${S.sortDir==="desc"?"↓":"↑"}</button>
-    </div>`;
-  const balancesHtml=`<div style="padding:6px 12px 0">
-      <div class="sum-card">
-        ${accts.filter(acct=>S.acct==='전체'||S.acct===acct).map(acct=>{const av=valuation(fl.filter(s=>s.acct===acct),S.rate);return `<div class="account-summary"><b>${acct}</b> · ${av.confirmed<av.total||av.covered<av.total?'종목 평가 · 부분합계':'종목 평가'} ${available?'₩'+fK(av.valueKRW):'—'} · 원장 현금 ${available?'₩'+fK(valuationCashKRW(S,acct)):'—'}</div>`;}).join('')}
-        ${cashSection}
-      </div>
-    </div>`;
-
-  const rows=v.rows, visible=sortHoldings(filterHoldings(rows,tableUI.query,tableUI.account),tableUI.sort.key,tableUI.sort.direction);
-  const complete=v.confirmed===v.total&&v.covered===v.total;
-  const groups=[...new Set(rows.map(r=>r.s.acct))].map(name=>({name,value:rows.filter(r=>r.s.acct===name).reduce((n,r)=>n+(r.valueKRW??0),0)}));
-  let offset=0;
-  const ringColors=['var(--accent)','var(--text-secondary)','var(--broker-muted)','var(--text)'];
-  const rings=complete&&stockTot>0?groups.map((g,i)=>{const length=g.value/stockTot*100,start=offset;offset+=length;return `<circle cx="60" cy="60" r="44" pathLength="100" fill="none" stroke="${ringColors[i%ringColors.length]}" stroke-width="12" stroke-dasharray="${length} ${100-length}" stroke-dashoffset="${-start}"/>`;}).join(''):'';
-  const leaders=topGainLoss(rows);
-  const leaderList=(items,label)=>`<section class="paper-panel"><h2>${label}</h2>${items.map(r=>{const p=returnPercent(r);return `<div class="leader"><span>${esc(r.s.name)}</span><span class="${p>0?'pos':'neg'}">${fP(p)}</span><div class="leader-track"><div class="leader-fill ${p>0?'gain':'loss'}" style="width:${Math.min(100,Math.abs(p))}%"></div></div></div>`;}).join('')||'<p class="paper-empty">표시할 종목이 없습니다</p>'}</section>`;
-  const headers=[['name','종목'],['account','계좌'],['value','평가금액'],['return','수익률']].map(([key,label])=>`<th scope="col" ${tableUI.sort.key===key?`aria-sort="${tableUI.sort.direction==='asc'?'ascending':'descending'}"`:''}><button data-table-sort="${key}">${label} ${tableUI.sort.key===key?(tableUI.sort.direction==='asc'?'↑':'↓'):''}</button></th>`).join('');
-  const body=visible.map(r=>{const p=returnPercent(r);return `<tr><td><button class="paper-name" data-detail="${esc(r.s.id)}">${esc(r.s.name)}${r.quote.confirmed?'':' · 시세 미확인'}</button></td><td>${esc(r.s.acct)}</td><td>${r.valueKRW===null?'미확인':'₩'+fK(r.valueKRW)}</td><td class="${p===null?'':p>0?'pos':p<0?'neg':''}">${p===null?'미확인':fP(p)}</td></tr>`;}).join('');
-  d.className='paper-dashboard';
-  d.innerHTML=`${todayStripHtml}<div class="paper-charts"><section class="paper-panel"><h2>계좌별 보유 비중</h2>${complete&&stockTot>0?`<div class="broker-chart"><svg viewBox="0 0 120 120" role="img" aria-label="계좌별 주식 평가 비중" class="broker-ring"><circle cx="60" cy="60" r="44" fill="none" stroke="var(--raised)" stroke-width="12"/>${rings}</svg><div>${groups.map((g,i)=>`<p><span><i class="broker-key" style="background:${ringColors[i%ringColors.length]}"></i>${esc(g.name)}</span> <span>${(g.value/stockTot*100).toFixed(1)}%</span></p>`).join('')}</div></div>`:'<p class="paper-empty">확인된 시세가 필요합니다</p>'}</section><section class="paper-panel"><h2>총 자산 추이</h2><div class="paper-periods">${periodBtns}</div><div class="paper-trend"><canvas id="trendTotal"></canvas></div></section></div><div class="paper-leaders">${leaderList(leaders.gains,'수익 상위 4종목')}${leaderList(leaders.losses,'손실 상위 4종목')}</div><section class="paper-panel paper-holdings"><div class="paper-table-head"><h2>보유 종목</h2><div class="paper-table-controls"><input id="holdingSearch" type="search" aria-label="종목 검색" placeholder="종목 검색" value="${esc(tableUI.query)}"><select id="holdingAccount" aria-label="계좌 필터">${['전체',...new Set(rows.map(r=>r.s.acct))].map(a=>`<option value="${esc(a)}" ${tableUI.account===a?'selected':''}>${esc(a)}</option>`).join('')}</select></div></div><table class="paper-table"><thead><tr>${headers}</tr></thead><tbody>${body}</tbody></table>${body?'':'<p class="paper-empty">일치하는 보유 종목이 없습니다</p>'}</section>${balancesHtml}${trendSection}<footer class="paper-footer">버전 ${APP_VERSION}</footer>`;
+  const [sortKey,sortDir]=(HOLDING_SORTS[S.sortBy]||HOLDING_SORTS.eval).slice(1);
+  const sorted=sortHoldings(filterHoldings(v.rows,tableUI.query),sortKey,sortDir).map(r=>r.s);
+  const cards=sorted.length||!tableUI.query?holdingCards(S,sorted):'<p class="paper-empty">일치하는 보유 종목이 없습니다</p>';
+  const accounts=accts.filter(acct=>S.acct==='전체'||S.acct===acct).map(acct=>{
+    const stock=valuation(fl.filter(s=>s.acct===acct),S.rate).valueKRW,cash=valuationCashKRW(S,acct);
+    return `<div class="home-row"><span><b>${acct}</b><small>주식 ${available?fK(stock)+'원':'—'}</small></span><span><b>${available?fK(stock+cash)+'원':'—'}</b><small>현금 ${available?fK(cash)+'원':'—'}</small></span></div>`;
+  }).join('');
+  d.className='asset-screen paper-nums';
+  d.innerHTML=`${assetSummary(v,available)}
+    <section class="home-card"><h2>보유 종목 <small>${v.total}개</small></h2>
+      <div class="asset-filters">${[['전체','전체'],['메리츠증권','메리츠'],['ISA','ISA']].map(([id,label])=>`<button type="button" class="flt ${S.acct===id?'on':''}" data-acct="${id}" aria-pressed="${S.acct===id}">${label}</button>`).join('')}</div>
+      <div class="asset-filters"><input id="holdingSearch" type="search" aria-label="종목 검색" placeholder="종목 검색" value="${esc(tableUI.query)}"><select id="sortSelect" aria-label="보유 종목 정렬">${Object.entries(HOLDING_SORTS).map(([id,[label]])=>`<option value="${id}" ${S.sortBy===id?'selected':''}>${label}</option>`).join('')}</select></div>
+      ${cards}</section>
+    <section class="home-card"><h2>계좌</h2>${accounts}${cashSection}</section>
+    ${dataNotice(S,!!getApiUrl()&&!!getApiSecret())}<footer class="paper-footer">버전 ${APP_VERSION}</footer>`;
   return d;
 }
 
@@ -260,20 +203,7 @@ function unavailableValuation(){const d=document.createElement('div');d.classNam
 export function mkChart(){
   if(valuationUnavailable())return unavailableValuation();
   const d=document.createElement("div");
-  const isTree=S.chartView==="treemap";
-  d.innerHTML=`
-    <div class="filters">
-      <button class="flt ${!isTree?'on':''}" data-cview="donut">🍩 도넛</button>
-      <button class="flt ${isTree?'on':''}" data-cview="treemap">▦ 트리맵</button>
-      <button class="flt ${S.wMode==='stock'?'on':''}" data-wmode="stock">종목별</button>
-      <button class="flt ${S.wMode==='tag'?'on':''}" data-wmode="tag">태그별</button>
-    </div>
-    <div class="chart-wrap">
-      ${isTree
-        ?'<div id="treemap-container" class="treemap-container"></div>'
-        :'<div class="chart-box"><canvas id="donut"></canvas></div><div class="legend" id="legend"></div>'
-      }
-    </div>`;
+  d.innerHTML=allocationHtml(S);
   return d;
 }
 
@@ -376,7 +306,7 @@ export function mkJournal(){
 
   d.innerHTML=`
     <div class="filters">${filtBtns}</div>
-    <div style="padding:12px 12px 0">
+    <div class="journal-add">
       <button class="mbtn paper-button paper-button-accent" id="btnAddJournal">+ 일지 추가</button>
     </div>
     <div class="journal-list paper-screen-grid">${journalCards}</div>`;
@@ -645,7 +575,7 @@ export function mkAnalysis(){
   const attributionHtml=attribution.rows.slice(0,6).map(r=>`<div class="analysis-mini-card"><div class="analysis-mini-top"><b>${esc(r.ticker||r.name)}</b><b class="${r.contribution>=0?'pos':'neg'}">${r.contribution>=0?'+':''}₩${fK(r.contribution)}</b></div><small>미실현 ${r.unrealized>=0?'+':''}₩${fK(r.unrealized)} · 실현 ${r.realized>=0?'+':''}₩${fK(r.realized)}</small></div>`).join('')||'<div class="analysis-empty">보유종목 데이터가 없습니다.</div>';
   const dayAttrHtml=dayAttr.rows.slice(0,5).map(r=>`<div class="analysis-mini-card"><div class="analysis-mini-top"><b>${esc(r.name)}</b><b class="${r.change>=0?'pos':'neg'}">${r.change>=0?'+':''}₩${fK(r.change)}</b></div></div>`).join('')||'<div class="analysis-empty">비교 가능한 일별 스냅샷이 부족합니다.</div>';
   const riskHtml=risk.checks.map(r=>`<div class="risk-budget-row"><div><b>${r.label}</b><small>${esc(r.detail)} · 기준 ${r.limit}%</small></div><div class="risk-budget-value ${r.status==='주의'?'neg':'pos'}">${r.value.toFixed(1)}%<span>${r.status}</span></div></div>`).join('');
-  d.innerHTML=`<main class="analysis-wrap paper-screen-grid"><div class="analysis-hero paper-card"><div><span class="analysis-kicker">PORTFOLIO INTELLIGENCE</span><h2 class="paper-section-heading">한눈에 보는 분석</h2><p>실제 저장된 스냅샷·현금흐름·태그·일지만 사용합니다.</p></div><span class="analysis-fresh">${latest?`기준 ${esc(latest.date)}`:'스냅샷 없음'}</span></div>
+  d.innerHTML=`<main class="analysis-wrap paper-screen-grid"><div class="analysis-hero paper-card"><div><h2 class="paper-section-heading">한눈에 보는 분석</h2><p>실제 저장된 스냅샷·현금흐름·태그·일지만 사용합니다.</p></div><span class="analysis-fresh">${latest?`기준 ${esc(latest.date)}`:'스냅샷 없음'}</span></div>
     <section class="analysis-section"><div class="analysis-section-title paper-section-heading">수익률</div><div class="analysis-grid three"><div class="analysis-metric"><small>시간가중수익률*</small><strong class="${(twr??0)>=0?'pos':'neg'}">${twr===null?'—':fP(twr)}</strong><span>${snaps.length}개 일별 스냅샷</span></div><div class="analysis-metric"><small>현재 총자산</small><strong>₩${fK(total)}</strong><span>주식 + 현금</span></div><div class="analysis-metric"><small>현금 비중</small><strong>${cashPct.toFixed(1)}%</strong><span>₩${fK(cashK)}</span></div></div><div class="analysis-note">* 입출금을 뺀 근사치입니다.${period?.estimated?` 기록에 없는 입출금 ${period.estimated}일은 추정해 뺐습니다.`:''}${period?.skipped?` 기록이 맞지 않는 ${period.skipped}일은 계산에서 뺐습니다.`:''}</div></section>
     <section class="analysis-section"><div class="analysis-section-title paper-section-heading">손익 기여도</div><div class="analysis-grid three"><div class="analysis-metric"><small>총 기여손익</small><strong class="${attribution.totalContribution>=0?'pos':'neg'}">${attribution.totalContribution>=0?'+':''}₩${fK(attribution.totalContribution)}</strong><span>현재 평가 + 실현손익</span></div><div class="analysis-metric"><small>오늘 손익</small><strong class="${(today?.gain??0)>=0?'pos':'neg'}">${today?(today.gain>=0?'+':'')+'₩'+fK(today.gain):'—'}</strong><span>입출금 제외</span></div><div class="analysis-metric"><small>실현손익</small><strong class="${attribution.realized>=0?'pos':'neg'}">${attribution.realized>=0?'+':''}₩${fK(attribution.realized)}</strong><span>${attribution.unknownSales?`원가 모르는 매도 ${attribution.unknownSales}건 제외`:'거래 원장 기준'}</span></div></div><div class="analysis-mini-grid">${attributionHtml}</div><div class="analysis-note">원가·현재 평가액·거래 원장의 실현손익을 합산한 참고값입니다. 입출금과 평가시점 차이로 전체 자산 변화와 일치하지 않을 수 있습니다.</div><div class="analysis-subtitle">최근 일간 기여</div><div class="analysis-mini-grid">${dayAttrHtml}</div></section>
     <section class="analysis-section"><div class="analysis-section-title paper-section-heading">리스크 예산판</div><div class="analysis-grid three"><div class="analysis-metric"><small>현금 완충</small><strong>${risk.cashPct.toFixed(1)}%</strong><span>₩${fK(risk.cashValue)}</span></div><div class="analysis-metric"><small>레버리지 노출</small><strong>${risk.nav>0?(risk.leverageValue/risk.nav*100).toFixed(1):'0.0'}%</strong><span>기준 ${RISK_BUDGETS.leverage}%</span></div><div class="analysis-metric"><small>고변동 위성</small><strong>${risk.nav>0?(risk.highVolValue/risk.nav*100).toFixed(1):'0.0'}%</strong><span>레버리지·양자·디지털</span></div></div><div class="risk-budget-list">${riskHtml}</div><div class="analysis-note">기준선은 경보용 가정입니다. 자동 매도·자동 비중조정 신호가 아닙니다.</div></section>

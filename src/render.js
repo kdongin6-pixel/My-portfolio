@@ -2,7 +2,7 @@
 // 렌더
 // ═══════════════════════════════════════════
 import {S} from './state.js';
-import {destroyCharts,drawChart,drawTrend,drawHomeReturn} from './charts.js';
+import {destroyCharts,drawTrend,drawHomeReturn} from './charts.js';
 import {mkHdr,mkTabs,mkSubTabs,mkList,mkChart,mkTrend,mkAnalysis,mkJournal,mkTxn,mkModal} from './views.js';
 import {mkMarket} from './market-ui.js';
 import {mkBrokerAccount} from './broker-account-ui.js';
@@ -42,8 +42,6 @@ export function render(){
   restoreView(keep);
   bind();
   if(S.tab==="home")drawHomeReturn();
-  if(S.tab==="chart")drawChart();
-  if(S.tab==="list")drawTrend();
   if(S.tab==="trend")drawTrend();
   if(keep.tab===S.tab&&typeof window!=='undefined')window.scrollTo(0,keep.scrollY);
   // 동기화 메시지는 배너로 자리를 계속 차지하지 않도록 잠시 후 자동으로 사라짐

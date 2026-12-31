@@ -191,16 +191,13 @@ export async function loadFromCloud(showAlert,options={}){
 export function renderCloudBadge(){
   const el=document.getElementById("cloudBadge");
   if(!el)return;
-  const icons={saving:"⏳",saved:"☁️",error:"⚠️","":"☁️"};
-  const colors={saving:"var(--warning)",saved:"var(--gain)",error:"var(--loss)","":"var(--text-secondary)"};
   const labels={
     saving:"동기화 중",
     saved:S.lastCloudSync?`${Math.floor((Date.now()-S.lastCloudSync)/1000)}초 전`:"동기화됨",
     error:"동기화 실패",
     "":"준비 중"
   };
-  el.style.color=colors[S.cloudStatus]||"var(--text-secondary)";
-  el.textContent=`${icons[S.cloudStatus]||"☁️"} ${labels[S.cloudStatus]||"준비 중"}${arCountdown()}`;
+  el.textContent=`${labels[S.cloudStatus]||"준비 중"}${arCountdown()}`;
 }
 
 setInterval(renderCloudBadge,5000);

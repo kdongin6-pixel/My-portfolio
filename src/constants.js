@@ -3,13 +3,9 @@
 // ═══════════════════════════════════════════
 export const TC_DEFAULT={"AI·빅테크":"#818cf8","소프트웨어":"#22c55e","AI·데이터센터":"#a78bfa","전력·원전":"#f59e0b","반도체":"#38bdf8","양자컴퓨팅":"#e879f9","미국지수·코어":"#60a5fa","레버리지·지수":"#f43f5e","레버리지·개별주":"#fb7185","헬스케어":"#34d399","배당·방어":"#10b981","가치·복합금융":"#fbbf24","초단기채·현금성":"#06b6d4","디지털자산·고변동":"#f97316"};
 export const DEFAULT_TAGS=["AI·빅테크","소프트웨어","AI·데이터센터","전력·원전","반도체","양자컴퓨팅","미국지수·코어","레버리지·지수","레버리지·개별주","헬스케어","배당·방어","가치·복합금융","초단기채·현금성","디지털자산·고변동"];
-export const APP_VERSION="v0.22.0-home";
+export const APP_VERSION="v0.24.0-ink";
 
 export const REFRESH_MS={pre:60000,regular:30000,post:60000,dead:300000,closed:300000};
-
-export const STOCK_PALETTE=["#f87171","#fb923c","#fbbf24","#a3e635","#4ade80","#34d399",
-  "#2dd4bf","#38bdf8","#60a5fa","#818cf8","#a78bfa","#e879f9",
-  "#f472b6","#fb7185","#fcd34d","#bbf7d0","#99f6e4","#bae6fd"];
 
 export const JOURNAL_CATEGORIES={
   buy_thesis:{label:"📈 매수논리",color:"#10b981"},

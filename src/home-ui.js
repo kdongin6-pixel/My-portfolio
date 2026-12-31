@@ -74,19 +74,31 @@ function statusHtml(s){
   return `<section class="home-status ${s.level}" role="status"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon[s.level]}</svg><div><b>${esc(s.title)}</b>${s.text?` <span>${esc(s.text)}</span>`:''}${s.action?`<button type="button" class="home-action" data-home-action="${s.action}">${s.label}</button>`:''}</div></section>`;
 }
 
+// Price and exchange-rate effects of the day on one axis, zero in the middle.
+function splitBar(c){
+  const most=Math.max(Math.abs(c.price),Math.abs(c.fx??0));
+  if(c.fx===null||!(most>0))return '';
+  const part=v=>v?`<i class="${v>0?'up':'down'}" style="width:${(Math.abs(v)/most*50).toFixed(1)}%"></i>`:'';
+  const [a,b]=[c.price,c.fx],same=a*b>0;
+  // Same direction: both effects share one side, so scale them to fit it together.
+  if(same){const sum=Math.abs(a+b);return `<div class="home-split" aria-hidden="true"><i class="${a>0?'up':'down'}" style="width:50%"></i><i class="${a>0?'up':'down'} second" style="width:${(Math.abs(b)/sum*50).toFixed(1)}%"></i></div>`;}
+  return `<div class="home-split" aria-hidden="true">${part(a)}${part(b)}</div>`;
+}
+
 export function mkHome(){
   const d=document.createElement('main');d.className='home paper-nums';
   const configured=!!getApiUrl()&&!!getApiSecret(),now=liveToday(S),c=now.change,ready=S.readStatus==='success'||S.stocks.length>0;
   const row=(label,value,cls=tone(value))=>`<div><dt>${label}</dt><dd class="${cls}">${signed(value)}</dd></div>`;
-  const change=c?`<p class="home-change ${tone(c.gain)}">오늘 ${signed(c.gain)} (${fP(c.pct)})</p><dl class="home-why">${row('주가로',c.price)}${c.fx===null?'<div><dt>환율로</dt><dd class="muted">아직 모름</dd></div>':row('환율로',c.fx)}${Math.abs(c.flow)>=1?row(`${c.flow>0?'입금':'출금'}${c.estimated?' 추정':''} (수익에서 뺌)`,c.flow,'muted'):''}</dl>${c.fx===null?'<p class="home-note">환율 기록이 하루 쌓이면 환율로 번 돈도 나눠서 보여요.</p>':''}`
+  const change=c?`<p class="home-change ${tone(c.gain)}">오늘 ${signed(c.gain)}원 (${fP(c.pct)})</p>${splitBar(c)}<dl class="home-why">${c.fx===null?row('주가로',c.price)+'<div><dt>환율로</dt><dd class="muted">아직 모름</dd></div>':[['환율로',c.fx],['주가로',c.price]].sort((x,y)=>x[1]-y[1]).map(x=>row(...x)).join('')}${Math.abs(c.flow)>=1?row(`${c.flow>0?'입금':'출금'}${c.estimated?' 추정':''} (수익에서 뺌)`,c.flow,'muted'):''}</dl>${c.fx===null?'<p class="home-note">환율 기록이 하루 쌓이면 환율로 번 돈도 나눠서 보여요.</p>':''}`
     :`<p class="home-change muted">${ready&&now.total?`오늘 변화는 시세를 모두 받으면 보여요 (${now.fresh.length}/${now.total})`:'아직 표시할 기록이 없어요'}</p>`;
   const movers=todayMovers({...S,stocks:now.fresh},todayKey()).filter(m=>Math.abs(m.change)>=1).slice(0,3),total=now.totalKRW;
-  const series=homeSeries(S),period=homePeriod(),missing=salesWithoutCost(S);
-  d.innerHTML=`<section class="home-hero"><p class="home-label">${now.complete?'총자산':'총자산 · 시세를 모르는 종목 제외'}</p><p class="home-total">${ready?'₩'+fK(total):'—'}</p>${change}</section>
-    ${statusHtml(syncStatus(S,configured))}
-    <section class="home-card"><h2>많이 움직인 종목 <small>주가 기준</small></h2>${movers.map(m=>`<button type="button" class="home-row" data-detail="${esc(m.id)}"><span><b>${esc(m.name)}</b><small>비중 ${(m.value/total*100).toFixed(1)}%</small></span><span><b class="${tone(m.change)}">${signed(m.change)}</b><small>${fP(m.pct)}</small></span></button>`).join('')||'<p class="home-note">아직 비교할 시세가 없어요.</p>'}</section>
-    <section class="home-card home-return"><h2>수익률 <small>입출금 제외</small></h2><div class="home-periods">${HOME_PERIODS.map(([id,label])=>`<button type="button" class="flt ${period===id?'on':''}" data-period="${id}" aria-pressed="${period===id}">${label}</button>`).join('')}</div>${series?`<p class="home-legend"><span class="mine">나 <b>${fP(series.pct)}</b></span>${series.market?`<span class="market">S&amp;P 500 <b>${fP(series.market.at(-1))}</b></span>`:''}</p><div class="home-chart"><canvas id="homeReturn" role="img" aria-label="입출금을 뺀 수익률 ${fP(series.pct)}"></canvas></div>${series.estimated||series.skipped?`<p class="home-note">${[series.estimated?`기록에 없는 입출금 ${series.estimated}일은 추정`:'',series.skipped?`기록이 맞지 않는 ${series.skipped}일은 제외`:''].filter(Boolean).join(' · ')}</p>`:''}`:'<p class="home-note">기록이 이틀 이상 쌓이면 보여요.</p>'}</section>
-    ${missing.length?`<section class="home-card"><h2>확인할 일</h2><button type="button" class="home-row" data-sale-costs><span><b>매도 ${missing.length}건의 원가가 없음</b><small>넣으면 실현손익이 계산돼요</small></span><span class="home-link">입력</span></button></section>`:''}`;
+  const series=homeSeries(S),period=homePeriod(),missing=salesWithoutCost(S),status=syncStatus(S,configured);
+  d.innerHTML=`<section class="home-hero"><p class="home-label">${now.complete?'총자산':'총자산 · 시세를 모르는 종목 제외'}</p><p class="home-total">${ready?fK(total)+'<small>원</small>':'—'}</p>${change}</section>
+    ${status.level==='ok'?'':statusHtml(status)}
+    <section class="home-card home-return"><div class="home-return-head"><h2>수익률</h2><div class="home-periods">${HOME_PERIODS.map(([id,label])=>`<button type="button" class="flt ${period===id?'on':''}" data-period="${id}" aria-pressed="${period===id}">${label}</button>`).join('')}</div></div>${series?`<p class="home-legend"><span class="mine"><b>나</b> 진한 선</span>${series.market?`<span class="market">S&amp;P 500 옅은 선</span>`:''}<span>입출금 제외</span></p><div class="home-chart"><canvas id="homeReturn" role="img" aria-label="입출금을 뺀 수익률 ${fP(series.pct)}"></canvas></div>${series.estimated||series.skipped?`<p class="home-note">${[series.estimated?`기록에 없는 입출금 ${series.estimated}일은 추정`:'',series.skipped?`기록이 맞지 않는 ${series.skipped}일은 제외`:''].filter(Boolean).join(' · ')}</p>`:''}`:'<p class="home-note">기록이 이틀 이상 쌓이면 보여요.</p>'}</section>
+    <section class="home-card"><h2>많이 움직인 종목 <small>오늘, 주가 기준</small></h2>${movers.map(m=>`<button type="button" class="home-row" data-detail="${esc(m.id)}"><span><b>${esc(m.name)}</b><small>비중 ${(m.value/total*100).toFixed(1)}%</small></span><span><b class="${tone(m.change)}">${signed(m.change)}</b><small class="${tone(m.change)}">${fP(m.pct)}</small></span></button>`).join('')||'<p class="home-note">아직 비교할 시세가 없어요.</p>'}</section>
+    ${missing.length?`<section class="home-card"><h2>확인할 일</h2><button type="button" class="home-row" data-sale-costs><span><b>매도 ${missing.length}건의 원가가 없음</b><small>넣으면 실현손익이 계산돼요</small></span><span class="home-link">입력</span></button></section>`:''}
+    ${status.level==='ok'?statusHtml(status):''}`;
   return d;
 }
 

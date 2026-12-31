@@ -14,6 +14,8 @@ test('backend aliases and cached quality remain honest across US override',()=>{
  const q=quoteInfo(s.stocks[0],Date.parse('2026-11-09T03:00:30Z'));assert.equal(q.source,'meritz-openapi-cache');assert.equal(q.requestedAt,'2026-11-09T03:00:00Z');assert.equal(q.observedAt,null);assert.equal(q.confirmed,true);assert.equal(q.cached,true);assert.equal(q.ageMs,30000);
  assert.equal(QUOTE_CONFIRM_WINDOW_MS,600000);
  assert.equal(quoteInfo({...s.stocks[0],_quoteMetadata:{...s.stocks[0]._quoteMetadata,quoteRequestedAt:'2026-11-09T02:49:30Z'}},Date.parse('2026-11-09T03:00:30Z')).confirmed,false);
+ const yahoo=at=>quoteInfo({...stock(),_quoteMetadata:{quoteSource:'yahoo',quoteRequestedAt:at}},Date.parse('2026-11-09T03:00:30Z')).confirmed;
+ assert.equal(yahoo('2026-11-09T03:00:00Z'),true);assert.equal(yahoo(null),false);assert.equal(yahoo('2026-11-09T02:30:00Z'),false);
  assert.equal(quoteInfo({...stock(),_quoteMetadata:{quoteSource:'sheet-fallback',quoteRequestedAt:'2026-11-09T03:00:00Z'}},Date.parse('2026-11-09T03:00:30Z')).confirmed,false);
 });
 test('unconnected loading error partial and confirmed empty are different',()=>{

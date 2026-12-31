@@ -33,7 +33,14 @@ function metrics(state,s,list){
  const items=[['보유수량',num(s.qty)+' 주'],['원장 평단',money(s.avg,s.curr)],['원가',money(Number(s.qty)*Number(s.avg),s.curr)],['조회가격',r.quote.valid?money(s.cur,s.curr):'가격 미확인'],['평가금액',r.quote.valid?money(Number(s.qty)*Number(s.cur),s.curr):'미확인'],['원가 대비 평가손익',money(pnl,s.curr)+(pct===null?'':` (${num(pct)}%)`)],['주식 내 비중',complete&&v.valueKRW>0?num(r.valueKRW/v.valueKRW*100)+'%':'미확인 · 전체시세 필요']];
  return `<dl class="holding-metrics">${items.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 }
-export function holdingCards(state,list){return `<div class="holding-cards">${list.filter(s=>positive(s.qty)).map(s=>{const r=valuation([s],state.rate).rows[0];const {pct}=holdingReturn(s,r);return `<article class="holding-card"><button class="holding-title compact-holding" data-detail="${esc(s.id)}"><span class="holding-name">${esc(s.name)}<small>${esc(s.acct)} · ${esc(s.ticker||'')} ${r.quote.confirmed?'':' · 시세 미확인'}</small></span><span class="holding-value">${r.valueKRW===null?'미확인':money(r.valueKRW,'KRW')}<small class="${pct===null?'':pct>=0?'pos':'neg'}">${pct===null?'수익률 미확인':num(pct)+'%'}</small></span></button></article>`;}).join('')||'<div class="empty">보유행 없음 — 위 연결·조회 상태를 확인하세요.</div>'}</div>`;}
+export function holdingCards(state,list){
+ const all=valuation(state.stocks||[],state.rate),complete=all.covered===all.total&&all.valueKRW>0;
+ return `<div class="holding-cards">${list.filter(s=>positive(s.qty)).map(s=>{
+  const r=valuation([s],state.rate).rows[0],{pct}=holdingReturn(s,r);
+  const info=[s.acct==='메리츠증권'?'메리츠':esc(s.acct),num(s.qty)+'주',complete&&r.valueKRW!==null?`비중 ${(r.valueKRW/all.valueKRW*100).toFixed(1)}%`:'',r.quote.valid?(r.quote.confirmed?'':'이전 시세'):'시세 미확인'].filter(Boolean).join(' · ');
+  return `<button type="button" class="home-row" data-detail="${esc(s.id)}"><span><b>${esc(s.name)}</b><small>${info}</small></span><span><b>${r.valueKRW===null?'미확인':Math.round(r.valueKRW).toLocaleString('ko-KR')+'원'}</b><small class="${pct===null||pct===0?'':pct>0?'pos':'neg'}">${pct===null?'수익률 미확인':(pct>0?'+':'')+pct.toFixed(2)+'%'}</small></span></button>`;
+ }).join('')||'<div class="empty">보유 종목이 없어요. 아래 연결 상태를 확인하세요.</div>'}</div>`;
+}
 export function priceHistoryPanel(state,s){
  const points=(s.priceHistory||state.priceHistory?.[s.ticker]||[]).filter(p=>p&&positive(p.price)&&/^\d{4}-\d{2}-\d{2}/.test(p.date)&&Number.isFinite(Date.parse(p.date))).map(p=>({...p,price:Number(p.price)})).sort((a,b)=>a.date.localeCompare(b.date));
  const source=s.priceHistorySource||state.priceHistorySource||null;

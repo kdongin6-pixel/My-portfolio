@@ -7,12 +7,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="포트폴리오">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#f3f0e9">
+<meta name="theme-color" content="#ffffff">
 <title>포트폴리오</title>
 <!-- APP_VERSION: src/constants.js 에서 관리 -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" crossorigin="anonymous">
 <link rel="stylesheet" href="src/styles.css">
 <style>
 /* Compact status and predictable one-line labels at narrow widths. */
@@ -27,7 +28,7 @@
 .data-notice,.quote-provenance,.analysis-empty{overflow-wrap:break-word;text-wrap:pretty}
 h1,h2,h3{text-wrap:balance}
 /* Load order: these phase-2 overrides follow src/styles.css; existing tests inspect them here. Inline table placement rules target tbody only and do not override thead grid-area rules in styles.css. Use at most one accent button per view. */
-.paper-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;min-width:0}
+.paper-card{background:var(--surface);min-width:0}
 .paper-section-heading{color:var(--text);font-size:1rem;font-weight:600;margin:0 0 12px}
 .paper-input{background:var(--raised);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:8px;min-height:44px;font:inherit}
 .paper-button{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:8px 12px;min-height:44px;font:inherit;font-weight:500;cursor:pointer}

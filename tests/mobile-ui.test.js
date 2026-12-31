@@ -26,7 +26,7 @@ test('modal fields prevent iOS input zoom', () => {
 });
 
 test('portfolio exposes the core mobile actions', () => {
-  assert.match(views, /id="btnAdd"/);
-  assert.match(views, /id="btnShot"/);
+  assert.match(views, /'btnAdd'/);
+  assert.match(views, /'btnShot'/);
   assert.match(views, /\['trend','추이'\]/);
 });

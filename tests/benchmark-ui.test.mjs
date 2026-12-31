@@ -52,13 +52,13 @@ test('30-day annualization is available in the calculator but not substituted fo
  assert.deepEqual(html.match(/<td data-label="CAGR">.*?<\/td>/g),Array(3).fill('<td data-label="CAGR"><span>—</span></td>'));
  assert.match(html,/장기 가격 기록을 사용할 수 없습니다/);
 });
-test('chart colors are neutral or gold, and copy has no total return or emoji',()=>{
+test('chart colors are neutral, and copy has no total return or emoji',()=>{
  const html=renderBenchmarkView(state,payload);
- assert.deepEqual(BENCHMARK_COLORS,{portfolio:'#8a6a2f',SPY:'#77736d',QQQ:'#a39e95',GLD:'#c2bcb2'});
+ assert.deepEqual(BENCHMARK_COLORS,{portfolio:'#171717',SPY:'#737378',QQQ:'#a1a1a6',GLD:'#cfcfd3'});
  for(const color of Object.values(BENCHMARK_COLORS))assert.ok(renderBenchmarkChart(state,payload).includes(`stroke="${color}"`));
  assert.doesNotMatch(html,/total\s+return|총수익률/iu);
  assert.doesNotMatch(html,/\p{Extended_Pictographic}/u);
- assert.doesNotMatch(html,/<polyline[^>]+stroke="(?:#c23b32|#2f63b5)"/);
+ assert.doesNotMatch(html,/<polyline[^>]+stroke="(?:#d6303a|#2563c9)"/);
  const delayed=renderBenchmarkChart({snapshots:[...state.snapshots,{date:'2026-03-01',totalKRW:130}]},{benchmark:{SPY:quotes,QQQ:[{date:'2026-02-10',close:100},{date:'2026-03-01',close:110}]}});
  assert.match(delayed,/QQQ: 추적 시작일에 비교 가격이 없어 차트에서 제외/);
 });

@@ -13,7 +13,6 @@ globalThis.Chart=class{destroy(){}};
 const interval=globalThis.setInterval;globalThis.setInterval=()=>0;
 const {S}=await import('../src/state.js');
 const views=await import('../src/views.js');
-const charts=await import('../src/charts.js');
 const vision=await import('../src/vision.js');
 globalThis.setInterval=interval;
 
@@ -48,11 +47,10 @@ test('stored ledger values never reach modals as markup',()=>{
   S.modal=null;
 });
 
-test('chart legend and treemap escape names and reject unsafe colors',()=>{
+test('allocation chart escapes holding and tag names',()=>{
   hostileState();
-  for(const [chartView,wMode] of [['donut','stock'],['donut','tag'],['treemap','stock'],['treemap','tag']]){
-    S.chartView=chartView;S.wMode=wMode;charts.drawChart();assertClean(`${chartView}/${wMode}`);
-  }
+  for(const wMode of ['stock','tag']){S.wMode=wMode;views.mkChart();assertClean(wMode);}
+  S.wMode='stock';
 });
 
 test('screenshot output keeps only known trade types and real dates',async()=>{
