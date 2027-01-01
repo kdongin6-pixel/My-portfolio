@@ -8,7 +8,7 @@ export const daysUntil=(date,today)=>Math.round((Date.parse(date)-Date.parse(tod
 export function heldEvents(state){
   const held=new Map();
   for(const s of state.stocks||[])if(num(s.qty)>0&&s.curr==='USD'&&s.ticker){const k=clean(s.ticker),h=held.get(k)||{name:s.name,id:s.id,qty:0};h.qty+=num(s.qty);held.set(k,h);}
-  return (state.events?.events||[]).flatMap(e=>{
+  return (state.eventCalendar?.events||[]).flatMap(e=>{
     if(!isDate(e?.date))return [];
     if(e.type==='fomc')return [{...e,name:'미국 기준금리 결정'}];
     const h=held.get(clean(e.ticker));

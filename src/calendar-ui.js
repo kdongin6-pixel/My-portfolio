@@ -29,7 +29,7 @@ export function upcomingCard(){
 }
 export function mkCalendar(){
   const d=document.createElement('main');d.className='asset-screen calendar paper-nums';
-  const today=todayKey(),now=today.slice(0,7),month=calendarUI.month||now,all=heldEvents(S),inMonth=all.filter(e=>e.date.startsWith(month)),ev=S.events;
+  const today=todayKey(),now=today.slice(0,7),month=calendarUI.month||now,all=heldEvents(S),inMonth=all.filter(e=>e.date.startsWith(month)),ev=S.eventCalendar;
   const byDay=new Map();for(const e of inMonth)byDay.set(e.date,[...(byDay.get(e.date)||[]),e]);
   const picked=byDay.has(calendarUI.day)?calendarUI.day:null,list=picked?byDay.get(picked):inMonth.filter(e=>month!==now||e.date>=today),past=picked||month!==now?[]:inMonth.filter(e=>e.date<today);
   const nav=`<div class="month-nav"><button type="button" data-cal-month="${shiftMonth(month,-1)}" aria-label="이전 달" ${month<=shiftMonth(now,-1)?'disabled':''}>‹</button><h2>${month.slice(0,4)}년 ${Number(month.slice(5))}월</h2><button type="button" data-cal-month="${shiftMonth(month,1)}" aria-label="다음 달" ${month>=shiftMonth(now,6)?'disabled':''}>›</button></div>`;
@@ -54,19 +54,19 @@ export function mkCalendar(){
 
 let lastTry=0;
 function readSaved(){
-  if(S.events)return;
-  try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(v?.events))S.events=v;}catch{}
+  if(S.eventCalendar)return;
+  try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(v?.events))S.eventCalendar=v;}catch{}
 }
 export async function loadEvents(now=Date.now()){
   readSaved();
   const url=getApiUrl(),secret=getApiSecret(),held=new Set((S.stocks||[]).filter(s=>s.curr==='USD'&&Number(s.qty)>0&&s.ticker).map(s=>String(s.ticker).toUpperCase()));
-  const known=new Set(S.events?.tickers||[]),covered=[...held].every(t=>known.has(t));
-  if(!url||!secret||!held.size||S.eventsLoading||now-lastTry<RETRY_MS||(covered&&now-Date.parse(S.events?.asOf)<FRESH_MS))return;
+  const known=new Set(S.eventCalendar?.tickers||[]),covered=[...held].every(t=>known.has(t));
+  if(!url||!secret||!held.size||S.eventsLoading||now-lastTry<RETRY_MS||(covered&&now-Date.parse(S.eventCalendar?.asOf)<FRESH_MS))return;
   lastTry=now;S.eventsLoading=true;
   try{
     const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({secret,mode:'events'})}),data=await res.json();
     if(!Array.isArray(data.events))throw new Error('events_failed');
-    S.events=data;S.eventsError=false;localStorage.setItem(KEY,JSON.stringify(data));
+    S.eventCalendar=data;S.eventsError=false;localStorage.setItem(KEY,JSON.stringify(data));
   }catch{S.eventsError=true;}
   S.eventsLoading=false;
   if(['home','calendar'].includes(S.tab)&&!S.modal)render();
