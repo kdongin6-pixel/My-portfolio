@@ -48,7 +48,7 @@ export function mkHdr(){
 export const NAV=[
   {label:'홈',icon:'home',tabs:[['home','홈']]},
   {label:'자산',icon:'list',tabs:[['list','종목'],['chart','비중'],['broker','실계좌']]},
-  {label:'분석',icon:'trend',tabs:[['trend','추이'],['analysis','손익·위험'],['review','돌아보기'],['benchmark','시장 비교'],['market','시장']]},
+  {label:'분석',icon:'trend',tabs:[['trend','추이'],['analysis','손익·위험'],['review','돌아보기'],['calendar','캘린더'],['benchmark','시장 비교'],['market','시장']]},
   {label:'기록',icon:'journal',tabs:[['txn','거래'],['isa','모으기'],['income','배당·세금'],['journal','일지']]}
 ];
 const inMenu=menu=>menu.tabs.some(([id])=>id===S.tab);

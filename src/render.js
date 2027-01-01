@@ -10,6 +10,7 @@ import {renderBenchmarkView} from './benchmark-ui.js';
 import {mkHome} from './home-ui.js';
 import {mkIsa,mkIncome} from './extras-ui.js';
 import {mkReview} from './review-ui.js';
+import {mkCalendar} from './calendar-ui.js';
 import {returnSnapshots} from './returns.js';
 import {bind} from './bind.js';
 
@@ -32,6 +33,7 @@ export function render(){
   if(S.tab==="trend")app.appendChild(mkTrend());
   if(S.tab==="analysis")app.appendChild(mkAnalysis());
   if(S.tab==="review")app.appendChild(mkReview());
+  if(S.tab==="calendar")app.appendChild(mkCalendar());
   if(S.tab==="market")app.appendChild(mkMarket());
   if(S.tab==="journal")app.appendChild(mkJournal());
   if(S.tab==="txn")app.appendChild(mkTxn());
@@ -43,6 +45,8 @@ export function render(){
     app.appendChild(view);
   }
   app.appendChild(mkTabs()); // 하단 고정 탭바
+  // Six sub-screens do not fit a phone: keep the open one in sight.
+  if(sub){const on=sub.querySelector?.('.on');if(on)sub.scrollLeft=on.offsetLeft-(sub.clientWidth-on.offsetWidth)/2;}
   if(S.modal)app.appendChild(mkModal());
   restoreView(keep);
   bind();

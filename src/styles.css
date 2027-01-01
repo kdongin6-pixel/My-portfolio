@@ -724,3 +724,10 @@ body{font-weight:400}button{color:var(--text)}b,strong,h1,h2,h3,h4,h5,h6,button{
 .month-nav button{min-width:44px;min-height:44px;border:0;background:transparent;color:var(--text);font-size:1.5rem}.month-nav button:disabled{color:var(--text-tertiary);opacity:.4}
 .month-nav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .home-note b.pos,.review .home-total.pos{color:var(--gain)}.home-note b.neg,.review .home-total.neg{color:var(--loss)}.home-note b{font-weight:600}
+/* Event calendar: shapes, not colours, tell the kinds apart (red and blue mean up and down) */
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;row-gap:4px}.cal-grid small{font-size:max(12px,.8rem);color:var(--text-tertiary);padding:4px 0}
+.cal-grid>span,.cal-grid>button{display:flex;flex-direction:column;align-items:center;min-height:48px;padding:8px 0 0;border:0;border-radius:8px;background:transparent;color:var(--text-secondary);font:inherit}
+.cal-grid>button{color:var(--text);font-weight:600;cursor:pointer}.cal-grid>button[aria-pressed=true]{background:var(--raised)}.cal-grid>.today{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.cal-grid>button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.ev-dots{display:flex;gap:4px;margin-top:6px}
+.ev{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--text)}.ev.dividend{background:transparent;border:2px solid var(--text)}.ev.fomc{border-radius:1px;background:var(--text-tertiary)}
+.home-row b>.ev{margin-right:8px;vertical-align:1px}.cal-key{display:flex;gap:16px;margin-top:12px;font-size:max(12px,.87rem);color:var(--text-secondary)}.cal-key .ev{margin-right:6px}

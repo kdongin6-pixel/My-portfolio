@@ -19,5 +19,5 @@ test('release worker cache name differs from saved live name',async()=>{
   assert.notEqual(cache,'pf-cache-v21-20261118-no-flash');
   assert.notEqual(cache,'pf-cache-v21-20261118-market-cache');
   assert.notEqual(cache,'pf-cache-v22-20261129-security');
-  assert.equal(cache,'pf-cache-v29-20270101-review');
+  assert.equal(cache,'pf-cache-v30-20270101-calendar');
 });

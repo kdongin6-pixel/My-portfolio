@@ -6,6 +6,7 @@ import {valuation,quoteInfo,displayKst} from './portfolio-read.js';
 import {valuationCashKRW} from './settlement-value.js';
 import {todayChange,todayMovers,periodReturn,salesWithoutCost,saleResult} from './returns.js';
 import {sessionChange} from './review.js';
+import {upcomingCard} from './calendar-ui.js';
 import {alignSeries} from './benchmark-calc.js';
 import {getIdToken} from './auth.js';
 import {syncSheets} from './cloud.js';
@@ -110,6 +111,7 @@ export function mkHome(){
     ${status.level==='ok'?'':statusHtml(status)}
     <section class="home-card home-return"><div class="home-return-head"><h2>수익률</h2><div class="home-periods">${HOME_PERIODS.map(([id,label])=>`<button type="button" class="flt ${period===id?'on':''}" data-period="${id}" aria-pressed="${period===id}">${label}</button>`).join('')}</div></div>${series?`<p class="home-legend"><span class="mine"><b>나</b> 진한 선</span>${series.market?`<span class="market">S&amp;P 500 옅은 선</span>`:''}<span>입출금 제외</span></p><div class="home-chart"><canvas id="homeReturn" role="img" aria-label="입출금을 뺀 수익률 ${fP(series.pct)}"></canvas></div>${series.estimated||series.skipped?`<p class="home-note">${[series.estimated?`기록에 없는 입출금 ${series.estimated}일은 추정`:'',series.skipped?`기록이 맞지 않는 ${series.skipped}일은 제외`:''].filter(Boolean).join(' · ')}</p>`:''}`:'<p class="home-note">기록이 이틀 이상 쌓이면 보여요.</p>'}</section>
     <section class="home-card"><h2>많이 움직인 종목 <small>${session?sessionLabel(session):moversSince(movers)}</small></h2>${session?`<p class="home-note">전체 <b class="${tone(session.change)}">${signed(session.change)}원 (${fP(session.pct)})</b> · 주가만, 환율 제외${session.missing?` · ${session.missing}종목 빠짐`:''}</p>`:''}${movers.map(m=>`<button type="button" class="home-row" data-detail="${esc(m.id)}"><span><b>${escName(m.name)}</b><small>비중 ${(m.value/total*100).toFixed(1)}%</small></span><span><b class="${tone(m.change)}">${signed(m.change)}</b><small class="${tone(m.change)}">${fP(m.pct)}</small></span></button>`).join('')||'<p class="home-note">아직 비교할 시세가 없어요.</p>'}</section>
+    ${upcomingCard()}
     ${missing.length?`<section class="home-card"><h2>확인할 일</h2><button type="button" class="home-row" data-sale-costs><span><b>매도 ${missing.length}건의 원가가 없음</b><small>넣으면 실현손익이 계산돼요</small></span><span class="home-link">입력</span></button></section>`:''}
     ${configured?checkCard():''}
     ${status.level==='ok'?statusHtml(status):''}`;
