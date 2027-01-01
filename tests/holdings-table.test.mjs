@@ -18,7 +18,7 @@ test('asset screen shows totals, sortable holdings and escaped names without cha
  S.rate=1000;S.cash={ISA:{USD:0,KRW:50},메리츠증권:{USD:0,KRW:0}};S.readStatus='success';
  S.stocks=[{id:1,name:'<종목>',ticker:'TEST',acct:'ISA',curr:'KRW',qty:2,avg:100,cur:110,_quoteMetadata},{id:2,name:'달러',ticker:'US',acct:'메리츠증권',curr:'USD',qty:1,avg:2,cur:1.0004,_quoteMetadata}];
  const before=JSON.stringify(S.stocks),html=mkList().innerHTML;
- for(const text of ['1,270<small>원','평가손익 −980원','현금 50원','&lt;종목&gt;','1,000원','+10.00%','holdingSearch','v0.28.0-checkup'])assert.ok(html.includes(text),text);
+ for(const text of ['1,270<small>원','평가손익 −980원','현금 50원','&lt;종목&gt;','1,000원','+10.00%','holdingSearch','v0.29.0-brief'])assert.ok(html.includes(text),text);
  assert.doesNotMatch(html,/\d\.\d+ KRW|today-strip|trendTotal/);
  assert.ok(html.indexOf('data-detail="2"')<html.indexOf('data-detail="1"'));
  S.sortBy='pct';const byReturn=mkList().innerHTML;assert.ok(byReturn.indexOf('data-detail="1"')<byReturn.indexOf('data-detail="2"'));S.sortBy='eval';

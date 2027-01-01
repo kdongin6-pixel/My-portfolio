@@ -8,19 +8,23 @@ import {shiftMonth} from './review.js';
 import {heldEvents,upcoming,daysUntil,monthGrid} from './calendar.js';
 
 export const calendarUI={month:null,day:null};
-const KEY='pf_events',FRESH_MS=6*3600*1000,RETRY_MS=5*60*1000;
-const TYPES=[['earnings','실적'],['dividend','배당락'],['fomc','금리 결정']];
+const KEY='pf_events2',FRESH_MS=6*3600*1000,RETRY_MS=5*60*1000;
+const TYPES=[['earnings','실적'],['dividend','배당락'],['fomc','금리 결정'],['other','그 밖의 일정']];
 const WEEK=['일','월','화','수','목','금','토'];
 const note=text=>`<p class="home-note">${text}</p>`;
 const day=d=>`${Number(d.slice(5,7))}.${Number(d.slice(8,10))}`;
 const weekday=d=>WEEK[new Date(d).getUTCDay()];
 const dday=(d,today)=>{const n=daysUntil(d,today);return n===0?'오늘':n===1?'내일':n>0?`${n}일 뒤`:'지남';};
 const WHEN={before:'장 시작 전',after:'장 마감 뒤'};
-const title=e=>e.type==='fomc'?'미국 기준금리 결정':`${escName(e.name)} ${e.type==='earnings'?'실적 발표':'배당락'}`;
-const detail=e=>e.type==='earnings'?(e.estimated?'예상 날짜, 바뀔 수 있음':['확정',WHEN[e.when]].filter(Boolean).join(' · '))
+const title=e=>e.brief?esc(e.title):e.type==='fomc'?'미국 기준금리 결정':`${escName(e.name)} ${e.type==='earnings'?'실적 발표':'배당락'}`;
+const own=e=>e.type==='earnings'?(e.estimated?'예상 날짜, 바뀔 수 있음':['확정',WHEN[e.when]].filter(Boolean).join(' · '))
   :e.type==='dividend'?[e.amount?`1주당 $${Number(e.amount).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:4})}`:'',e.cash?`지금 수량이면 세전 ${fM(e.cash,'USD')}`:'',e.pay?`${day(e.pay)} 지급`:''].filter(Boolean).join(' · '):'한국 시간으로 다음 날 새벽';
+const detail=e=>(e.brief?[e.estimated?'예상 날짜, 바뀔 수 있음':'',esc(e.at),esc(e.note),esc(e.tag)]:[own(e),esc(e.tag)]).filter(Boolean).join(' · ');
+const source=e=>/^https:\/\//.test(e.link||'')?`<a class="ev-source" href="${esc(e.link)}" target="_blank" rel="noopener noreferrer" aria-label="${title(e)} 출처 열기">출처</a>`:'';
 const line=(e,today)=>`<span><b><i class="ev ${e.type}" aria-hidden="true"></i>${title(e)}</b><small>${detail(e)}</small></span><span><b>${day(e.date)} ${weekday(e.date)}</b><small>${dday(e.date,today)}</small></span>`;
-const row=(e,today)=>e.id===undefined?`<div class="home-row">${line(e,today)}</div>`:`<button type="button" class="home-row" data-detail="${esc(e.id)}">${line(e,today)}</button>`;
+const item=(e,today)=>e.id===undefined?`<div class="home-row">${line(e,today)}</div>`:`<button type="button" class="home-row" data-detail="${esc(e.id)}">${line(e,today)}</button>`;
+
+const row=(e,today)=>{const link=source(e);return link?`<div class="ev-item">${item(e,today)}${link}</div>`:item(e,today);};
 
 export function upcomingCard(){
   const today=todayKey(),list=upcoming(heldEvents(S),today);
@@ -48,7 +52,7 @@ export function mkCalendar(){
       ${list.map(e=>row(e,today)).join('')||note(!ev?(S.eventsLoading?'일정을 불러오고 있어요.':S.eventsError?'일정을 못 받았어요. 잠시 뒤 다시 열어주세요.':'아직 받은 일정이 없어요.'):'일정이 없어요.')}</section>
     ${past.length?`<section class="home-card"><h2>이 달에 지난 일정</h2>${past.map(e=>row(e,today)).join('')}</section>`:''}
     ${failed?note(`날짜를 못 받은 종목: ${failed}`):''}${noDividend?note(`배당락일을 알 수 없는 종목: ${noDividend}`):''}${ev?.fomcMissing?note('미국 금리 결정일을 못 받았어요.'):''}
-    ${ev?note(`미국 날짜 기준이에요. 배당을 받으려면 배당락일 전날까지 사야 해요. 한국 종목은 아직 안 나와요.${ev.asOf?` ${displayKst(ev.asOf,'').slice(5,16)}에 받은 자료예요.`:''}`):''}`;
+    ${ev?note(`실적·배당·금리는 미국 날짜예요. 한국 시간이 적힌 일정은 한국 날짜예요. 배당을 받으려면 배당락일 전날까지 사야 해요.${ev.briefDate?` 그 밖의 일정은 ${day(ev.briefDate)} 뉴스브리핑에서 가져왔어요.`:''}${ev.asOf?` 나머지는 ${displayKst(ev.asOf,'').slice(5,16)}에 받은 자료예요.`:''}`):''}`;
   return d;
 }
 

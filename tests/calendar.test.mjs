@@ -32,7 +32,7 @@ test('events load once, keep the old list after a failure and wait before a retr
   S.tab='txn';const old=S.eventCalendar={...S.eventCalendar,asOf:'2020-01-01T00:00:00Z'};let t=Date.now();
   await loadEvents(t);assert.equal(calls,1);assert.equal(S.eventCalendar,old);assert.equal(S.eventsError,true);
   await loadEvents(t+1000);assert.equal(calls,1);
-  ok=true;t+=6*60000;await loadEvents(t);assert.equal(calls,2);assert.equal(S.eventsError,false);assert.ok(store.pf_events);
+  ok=true;t+=6*60000;await loadEvents(t);assert.equal(calls,2);assert.equal(S.eventsError,false);assert.ok(store.pf_events2);
   await loadEvents(t+3600000);assert.equal(calls,2);
   S.stocks.push(stock('NEW'));await loadEvents(t+3600000);assert.equal(calls,3);
 });
@@ -42,4 +42,11 @@ test('stock detail opens after the calendar was loaded',async()=>{
   assert.doesNotMatch(readFileSync(new URL('../src/calendar-ui.js',import.meta.url),'utf8'),/\bS\.events\b/);
   const s={id:1,name:'에이',ticker:'AAA',acct:'메리츠증권',curr:'USD',qty:1,avg:1,cur:1};
   assert.match(holdingDetail({stocks:[s],rate:1000,txns:[],journal:[],eventCalendar:{events:[{type:'earnings',ticker:'AAA',date:'2027-02-01'}]}},s),/에이/);
+});
+test('brief dates show their own title, source and time, and bad links or markup stay harmless',()=>{
+  const day=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10),b=(o)=>({brief:true,type:'other',date:day(1),title:'미국 고용',at:'한국 시간 22:30',note:'',tag:'노동통계국 일정',link:'https://bls.gov/a?b=1&c=2',estimated:false,...o});
+  Object.assign(S,{stocks:[stock('A')],eventCalendar:{briefDate:'2027-01-02',tickers:['A'],events:[b(),b({title:'<img src=x>',link:'javascript:alert(1)',estimated:true}),b({type:'earnings',ticker:'A',title:'A 실적 설명회'}),b({title:''}),{type:'dividend',ticker:'A',date:day(1),tag:'회사 발표',link:'https://a.com'}]}});
+  calendarUI.month=day(1).slice(0,7);const html=mkCalendar().innerHTML;
+  assert.equal(heldEvents(S).length,4);assert.match(html,/한국 시간 22:30 · 노동통계국 일정/);assert.match(html,/href="https:\/\/bls\.gov\/a\?b=1&amp;c=2"/);assert.doesNotMatch(html,/<img|javascript:|undefined|null/);
+  assert.match(html,/예상 날짜, 바뀔 수 있음/);assert.match(html,/1\.2 뉴스브리핑에서/);assert.match(html,/data-detail="A"/);assert.match(upcomingCard(),/ev-source/);
 });

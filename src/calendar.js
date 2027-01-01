@@ -10,8 +10,10 @@ export function heldEvents(state){
   for(const s of state.stocks||[])if(num(s.qty)>0&&s.curr==='USD'&&s.ticker){const k=clean(s.ticker),h=held.get(k)||{name:s.name,id:s.id,qty:0};h.qty+=num(s.qty);held.set(k,h);}
   return (state.eventCalendar?.events||[]).flatMap(e=>{
     if(!isDate(e?.date))return [];
-    if(e.type==='fomc')return [{...e,name:'미국 기준금리 결정'}];
     const h=held.get(clean(e.ticker));
+    // Dates from the owner's daily brief carry their own title; the server already merged duplicates.
+    if(e.brief)return ['earnings','dividend','fomc','other'].includes(e.type)&&e.title?[{...e,name:String(e.title),...(h?{id:h.id}:{})}]:[];
+    if(e.type==='fomc')return [{...e,name:'미국 기준금리 결정'}];
     if(!h||!['earnings','dividend'].includes(e.type))return [];
     return [{...e,name:h.name,id:h.id,...(num(e.amount)>0?{cash:num(e.amount)*h.qty}:{})}];
   }).sort((a,b)=>a.date.localeCompare(b.date)||a.type.localeCompare(b.type)||a.name.localeCompare(b.name));
