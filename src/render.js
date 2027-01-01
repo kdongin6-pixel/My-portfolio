@@ -9,6 +9,7 @@ import {mkBrokerAccount} from './broker-account-ui.js';
 import {renderBenchmarkView} from './benchmark-ui.js';
 import {mkHome} from './home-ui.js';
 import {mkIsa,mkIncome} from './extras-ui.js';
+import {mkReview} from './review-ui.js';
 import {returnSnapshots} from './returns.js';
 import {bind} from './bind.js';
 
@@ -30,6 +31,7 @@ export function render(){
   if(S.tab==="chart")app.appendChild(mkChart());
   if(S.tab==="trend")app.appendChild(mkTrend());
   if(S.tab==="analysis")app.appendChild(mkAnalysis());
+  if(S.tab==="review")app.appendChild(mkReview());
   if(S.tab==="market")app.appendChild(mkMarket());
   if(S.tab==="journal")app.appendChild(mkJournal());
   if(S.tab==="txn")app.appendChild(mkTxn());

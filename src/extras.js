@@ -1,6 +1,6 @@
 // Owner-entered extras (dividends, target weights, ISA plans) and the checks built on them. Calculations only.
 // state.extras is one flat map: key -> {at, deleted?, ...}. Per key the latest `at` wins, so devices never erase each other (mergeExtras).
-import {dateKey,saleResult} from './returns.js';
+import {dateKey,saleResult,rateAt} from './returns.js';
 import {valuation} from './portfolio-read.js';
 import {valuationCashKRW} from './settlement-value.js';
 
@@ -26,15 +26,14 @@ export function dividendList(state){
 // General accounts, USD sales only: ISA has its own rules and listed Korean shares are mostly not taxed on gains.
 export const TAX_DEDUCTION=2500000,TAX_RATE=.22;
 export function overseasTax(state,year){
-  const rates=(state.snapshots||[]).filter(s=>s?.date&&s.rateSource==='market'&&num(s.rate)>0).sort((a,b)=>b.date.localeCompare(a.date));
   const sales=(state.txns||[]).filter(t=>t.mode==='sell'&&t.curr==='USD'&&t.acct!=='ISA'&&dateKey(t.date).startsWith(`${year}-`));
   let gainKRW=0,counted=0,missing=0,rateGuessed=0,lateDecember=0;
   for(const t of sales){
     const result=saleResult(t,state.saleCosts),date=dateKey(t.date);
     if(!result){missing++;continue;}
-    const near=rates.find(s=>s.date<=date),known=near&&Date.parse(date)-Date.parse(near.date)<=4*86400000;
+    const {rate,known}=rateAt(state,date);
     if(!known)rateGuessed++;
-    gainKRW+=result.pnl*(known?num(near.rate):num(state.rate));counted++;
+    gainKRW+=result.pnl*rate;counted++;
     if(date>=`${year}-12-29`)lateDecember++; // settles around year end, so it may belong to the next tax year
   }
   const taxable=Math.max(0,gainKRW-TAX_DEDUCTION);

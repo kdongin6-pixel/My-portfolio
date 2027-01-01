@@ -56,6 +56,7 @@ export function applyQuoteResponse(state,data,queriedAt){
   state.priceHistory=data.priceHistory;
   state.priceHistorySource=typeof data.priceHistorySource==='string'?data.priceHistorySource:null;
  }
+ if(data.dailyQuotes && typeof data.dailyQuotes==='object' && !Array.isArray(data.dailyQuotes))state.dailyQuotes=data.dailyQuotes;
  for(const s of state.stocks){
   const list=s.acct==='ISA'?data.isa:data.meritz;
   const item=(list||[]).find(x=>x.name===s.name);

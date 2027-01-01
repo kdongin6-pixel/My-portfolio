@@ -49,7 +49,7 @@ export function periodReturn(state,from=''){
   let index=1;
   const points=[{date:dates[0],pct:0}];
   for(const d of days){index*=Math.max(0,1+d.gain/d.base);points.push({date:d.date,pct:(index-1)*100});}
-  return {points,pct:(index-1)*100,gain:days.reduce((a,d)=>a+d.gain,0),skipped:days.filter(d=>d.skipped).length,estimated:days.filter(d=>d.estimated).length};
+  return {points,days,pct:(index-1)*100,gain:days.reduce((a,d)=>a+d.gain,0),skipped:days.filter(d=>d.skipped).length,estimated:days.filter(d=>d.estimated).length};
 }
 
 // Snapshots rescaled so that only gains move them, for comparisons that read totalKRW.
@@ -58,6 +58,12 @@ export function returnSnapshots(state){
 }
 
 const liveRate=s=>s?.rateSource==='market';
+
+// Exchange rate on a day: the nearest market rate up to four days earlier, otherwise today's (known:false).
+export function rateAt(state,date){
+  const near=(state.snapshots||[]).filter(s=>s?.date<=date&&liveRate(s)&&num(s.rate)>0).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  return near&&Date.parse(date)-Date.parse(near.date)<=4*86400000?{rate:num(near.rate),known:true}:{rate:num(state.rate),known:false};
+}
 
 // Change since the last snapshot before `today`. fx is null while the earlier rate was not a live one;
 // the gain then leaves the exchange rate out instead of showing a jump that did not happen today.
