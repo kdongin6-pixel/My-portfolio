@@ -1,7 +1,7 @@
 // Screens and dialogs for the balance check, dividends, tax estimate, target weights and ISA plans.
 import {S,save,todayKey} from './state.js';
 import {fK,fM,stripEmoji} from './helpers.js';
-import {esc} from './holdings-ui.js';
+import {esc,escName} from './holdings-ui.js';
 import {displayKst} from './portfolio-read.js';
 import {getIdToken} from './auth.js';
 import {render} from './render.js';
@@ -29,7 +29,7 @@ export function checkCard(results=checkResults()){
     if(r.loading)return row(name,'','조회 중');
     if(r.status==='unknown'||r.stale)return row(name,time||'증권사 답을 다 받지 못함','미확인');
     if(r.status==='match')return row(name,time,'수량 같음');
-    return row(name,time,`${r.diffs.length}종목 다름`)+r.diffs.slice(0,20).map(d=>`<div class="home-row check-diff"><span>${esc(d.name)}<small>증권사 ${qty(d.broker)}주 · 내 기록 ${qty(d.mine)}주</small></span><span><b>${d.broker>d.mine?'+':'−'}${qty(Math.abs(d.broker-d.mine))}주</b></span></div>`).join('')+(r.diffs.length>20?note(`외 ${r.diffs.length-20}종목`):'');
+    return row(name,time,`${r.diffs.length}종목 다름`)+r.diffs.slice(0,20).map(d=>`<div class="home-row check-diff"><span>${escName(d.name)}<small>증권사 ${qty(d.broker)}주 · 내 기록 ${qty(d.mine)}주</small></span><span><b>${d.broker>d.mine?'+':'−'}${qty(Math.abs(d.broker-d.mine))}주</b></span></div>`).join('')+(r.diffs.length>20?note(`외 ${r.diffs.length-20}종목`):'');
   };
   return `<section class="home-card"><h2>빠진 거래 점검 <button type="button" class="home-link text-btn" id="btnCheck" ${loading?'disabled':''}>${loading?'조회 중':asked?'다시 점검':'점검하기'}</button></h2>${asked||loading?results.map(line).join(''):note('증권사 보유 수량과 내 기록을 비교해요.')}${bad?note('방금 한 거래는 매시 55분쯤 들어와요. 그 뒤에도 다르면 빠진 거래가 있는 거예요.'):''}</section>`;
 }
@@ -59,7 +59,7 @@ export function mkIncome(){
   const taxRows=t.counted?`${row(`매도 ${t.counted}건 합계`,'번 돈에서 잃은 돈을 뺀 값',`<span class="${tone(t.gainKRW)}">${signedWon(t.gainKRW)}</span>`)}${row('기본 공제','한 해에 한 번, 모든 증권사 합쳐서',won(TAX_DEDUCTION))}${row('세금이 붙는 금액','',won(t.taxable))}${t.taxable?'':row('남은 공제','올해 더 벌어도 세금이 없는 금액',won(t.left))}`:'';
   return screen(`<div class="asset-filters">${years.map(y=>`<button type="button" class="flt ${y===year?'on':''}" data-income-year="${y}" aria-pressed="${y===year}">${y}년</button>`).join('')}</div>
     <section class="home-card"><h2>받은 배당 <button type="button" class="home-link text-btn" data-extra-modal="dividend">추가</button></h2><p class="home-total">${fK(usd*rate+krw)}<small>원</small></p>${list.length?note([usd?`달러 ${fM(usd,'USD')}`:'',krw?`원화 ${won(krw)}`:'',usd?'달러는 지금 환율로 계산':''].filter(Boolean).join(' · ')):note('기록된 배당이 없어요.')}
-      ${list.map(d=>`<div class="home-row"><span><b>${esc(d.name)}</b><small>${esc(d.date)} · ${acctName(d.acct)}</small></span><span><b>${fM(d.amount,d.curr)}</b><button type="button" class="text-btn" data-dividend-off="${esc(d.key)}">${d.booked?'배당 아님':'삭제'}</button></span></div>`).join('')}
+      ${list.map(d=>`<div class="home-row"><span><b>${escName(d.name)}</b><small>${esc(d.date)} · ${acctName(d.acct)}</small></span><span><b>${fM(d.amount,d.curr)}</b><button type="button" class="text-btn" data-dividend-off="${esc(d.key)}">${d.booked?'배당 아님':'삭제'}</button></span></div>`).join('')}
       ${(S.cashTxns||[]).some(c=>c.mode==='in')?'<button type="button" class="home-row" data-extra-modal="dividendPick"><span><b>입금 기록에서 배당 고르기</b><small>이미 입금으로 적은 배당을 옮겨요</small></span><span class="home-link">열기</span></button>':''}</section>
     <section class="home-card"><h2>해외주식 세금 어림 <small>메리츠 달러 매도만</small></h2><p class="home-total">${t.counted?fK(t.tax)+'<small>원</small>':'—'}</p>${t.missing?note(`원가를 모르는 매도 ${t.missing}건을 뺐어요. 실제와 많이 다를 수 있어요.`):t.sales?'':note('이 해에 판 해외주식이 없어요.')}${taxRows}
       ${t.missing?'<button type="button" class="home-row" data-sale-costs><span><b>매도 원가 입력</b><small>넣으면 바로 다시 계산돼요</small></span><span class="home-link">입력</span></button>':''}
@@ -86,12 +86,12 @@ export function mkIsa(){
   return screen(`<section class="home-card"><h2>ISA 모으기 <button type="button" class="home-link text-btn" data-extra-modal="isa">${plans.length?'고치기':'종목 고르기'}</button></h2>
     ${plans.length?note(`${short(plans[0].marks[0].date)}부터 ${short(plans[0].marks.at(-1).date)}까지, 장 열린 날 10일이에요.`):note('매일 모으는 종목을 고르면 실제로 사졌는지 날마다 보여요.')}
     ${plans.length&&!live?note('지금 ISA 연결을 확인할 수 없어요. 기록 없음은 아직 안 들어온 것일 수 있어요.'):''}
-    ${plans.map(p=>`<div class="isa-plan"><p><b>${esc(p.name)}</b><span>${p.done}일 샀음${p.unknown?` · ${p.unknown}일 기록 없음`:''}</span></p><ol class="isa-days">${p.marks.map(m=>`<li class="${m.state}" title="${esc(m.date)} ${MARK[m.state]}"><i aria-hidden="true"></i><small>${Number(m.date.slice(8))}</small><span class="sr-only">${MARK[m.state]}</span></li>`).join('')}</ol><small>이번 달 ${won(p.monthKRW)}${p.amount?` · 하루 계획 ${won(p.amount)}`:''}</small></div>`).join('')}
+    ${plans.map(p=>`<div class="isa-plan"><p><b>${escName(p.name)}</b><span>${p.done}일 샀음${p.unknown?` · ${p.unknown}일 기록 없음`:''}</span></p><ol class="isa-days">${p.marks.map(m=>`<li class="${m.state}" title="${esc(m.date)} ${MARK[m.state]}"><i aria-hidden="true"></i><small>${Number(m.date.slice(8))}</small><span class="sr-only">${MARK[m.state]}</span></li>`).join('')}</ol><small>이번 달 ${won(p.monthKRW)}${p.amount?` · 하루 계획 ${won(p.amount)}`:''}</small></div>`).join('')}
     ${plans.some(p=>p.unknown)?note('설·추석 같은 휴장일도 기록 없음으로 보여요. 증권사 앱의 모으기 내역을 확인하세요.'):''}</section>`);
 }
 export function isaModal(){
   const list=S.stocks.filter(s=>s.acct==='ISA'&&s.ticker&&Number(s.qty)>0),plan=t=>{const p=S.extras?.[`isa:${t}`];return p&&!p.deleted?p:null;};
-  return modal('모으는 종목',`${note('여기서 골라도 주문은 나가지 않아요. 확인만 해요.')}${loginNote()}${list.map((s,i)=>`<div class="field isa-field"><label class="pick-row"><input type="checkbox" id="isaOn${i}" data-isa-on="${esc(s.ticker)}" ${plan(s.ticker)?'checked':''}><span>${esc(s.name)}</span></label><input type="number" inputmode="numeric" min="0" step="any" id="isaAmt${i}" data-isa-amount="${esc(s.ticker)}" aria-label="${esc(s.name)} 하루 금액" placeholder="하루 금액 (원, 안 적어도 됨)" value="${plan(s.ticker)?.amount||''}"></div>`).join('')||note('ISA 보유 종목이 없어요.')}<button class="mbtn mbtn-pri" id="saveIsa">저장</button>`);
+  return modal('모으는 종목',`${note('여기서 골라도 주문은 나가지 않아요. 확인만 해요.')}${loginNote()}${list.map((s,i)=>`<div class="field isa-field"><label class="pick-row"><input type="checkbox" id="isaOn${i}" data-isa-on="${esc(s.ticker)}" ${plan(s.ticker)?'checked':''}><span>${escName(s.name)}</span></label><input type="number" inputmode="numeric" min="0" step="any" id="isaAmt${i}" data-isa-amount="${esc(s.ticker)}" aria-label="${esc(s.name)} 하루 금액" placeholder="하루 금액 (원, 안 적어도 됨)" value="${plan(s.ticker)?.amount||''}"></div>`).join('')||note('ISA 보유 종목이 없어요.')}<button class="mbtn mbtn-pri" id="saveIsa">저장</button>`);
 }
 
 export const EXTRA_MODALS={targets:()=>targetModal(S),dividend:dividendModal,dividendPick:dividendPickModal,isa:isaModal};

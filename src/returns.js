@@ -85,7 +85,7 @@ export function todayMovers(state,today){
     const before=num(prev.qtyByStock?.[s.name])||(prev.qtyByStock||traded.has(s.id)||traded.has(s.name)?0:qty);
     if(!(qty>0&&value>0&&before>0&&num(s.cur)>0))return [];
     const fx=s.curr==='USD'?rate:1,oldFx=s.curr==='USD'?num(prev.rate)||rate:1,old=value/before/oldFx,pct=(num(s.cur)/old-1)*100;
-    return [{id:s.id,name:s.name,pct,change:qty*(num(s.cur)-old)*oldFx,value:qty*num(s.cur)*fx}];
+    return [{id:s.id,name:s.name,since:prev.date,pct,change:qty*(num(s.cur)-old)*oldFx,value:qty*num(s.cur)*fx}];
   }).sort((a,b)=>Math.abs(b.change)-Math.abs(a.change));
 }
 

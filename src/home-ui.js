@@ -1,7 +1,7 @@
 // Home screen: today's change and why, sync status, movers, return, and what needs the owner.
 import {S,save,todayKey,getApiUrl,getApiSecret} from './state.js';
 import {fK,fP,fM} from './helpers.js';
-import {esc} from './holdings-ui.js';
+import {esc,escName} from './holdings-ui.js';
 import {valuation,quoteInfo,displayKst} from './portfolio-read.js';
 import {valuationCashKRW} from './settlement-value.js';
 import {todayChange,todayMovers,periodReturn,salesWithoutCost,saleResult} from './returns.js';
@@ -33,6 +33,13 @@ export function liveToday(state,today=todayKey()){
   const since=Date.parse(prev?.capturedAt||prev?.date);
   const fresh=v.rows.filter(r=>r.valueKRW!==null&&Date.parse(quoteInfo(r.s).requestedAt)>since).map(r=>r.s);
   return {totalKRW,complete,total:v.total,fresh,change:complete&&fresh.length===v.total?todayChange(state,today,{totalKRW,cashKRW}):null};
+}
+
+// Movers compare with the last record of an earlier day, which is not the US session's own daily change.
+export function moversSince(movers,now=new Date()){
+  const since=movers[0]?.since,last=new Date(now);last.setDate(last.getDate()-1);
+  if(!since)return '주가 기준';
+  return `${since===todayKey(last)?'어젯밤':since.slice(5).split('-').map(Number).join('.')} 기록 이후, 주가 기준`;
 }
 
 const STOP_REASONS={
@@ -97,7 +104,7 @@ export function mkHome(){
   d.innerHTML=`<section class="home-hero"><p class="home-label">${now.complete?'총자산':'총자산 · 시세를 모르는 종목 제외'}</p><p class="home-total">${ready?fK(total)+'<small>원</small>':'—'}</p>${change}</section>
     ${status.level==='ok'?'':statusHtml(status)}
     <section class="home-card home-return"><div class="home-return-head"><h2>수익률</h2><div class="home-periods">${HOME_PERIODS.map(([id,label])=>`<button type="button" class="flt ${period===id?'on':''}" data-period="${id}" aria-pressed="${period===id}">${label}</button>`).join('')}</div></div>${series?`<p class="home-legend"><span class="mine"><b>나</b> 진한 선</span>${series.market?`<span class="market">S&amp;P 500 옅은 선</span>`:''}<span>입출금 제외</span></p><div class="home-chart"><canvas id="homeReturn" role="img" aria-label="입출금을 뺀 수익률 ${fP(series.pct)}"></canvas></div>${series.estimated||series.skipped?`<p class="home-note">${[series.estimated?`기록에 없는 입출금 ${series.estimated}일은 추정`:'',series.skipped?`기록이 맞지 않는 ${series.skipped}일은 제외`:''].filter(Boolean).join(' · ')}</p>`:''}`:'<p class="home-note">기록이 이틀 이상 쌓이면 보여요.</p>'}</section>
-    <section class="home-card"><h2>많이 움직인 종목 <small>오늘, 주가 기준</small></h2>${movers.map(m=>`<button type="button" class="home-row" data-detail="${esc(m.id)}"><span><b>${esc(m.name)}</b><small>비중 ${(m.value/total*100).toFixed(1)}%</small></span><span><b class="${tone(m.change)}">${signed(m.change)}</b><small class="${tone(m.change)}">${fP(m.pct)}</small></span></button>`).join('')||'<p class="home-note">아직 비교할 시세가 없어요.</p>'}</section>
+    <section class="home-card"><h2>많이 움직인 종목 <small>${moversSince(movers)}</small></h2>${movers.map(m=>`<button type="button" class="home-row" data-detail="${esc(m.id)}"><span><b>${escName(m.name)}</b><small>비중 ${(m.value/total*100).toFixed(1)}%</small></span><span><b class="${tone(m.change)}">${signed(m.change)}</b><small class="${tone(m.change)}">${fP(m.pct)}</small></span></button>`).join('')||'<p class="home-note">아직 비교할 시세가 없어요.</p>'}</section>
     ${missing.length?`<section class="home-card"><h2>확인할 일</h2><button type="button" class="home-row" data-sale-costs><span><b>매도 ${missing.length}건의 원가가 없음</b><small>넣으면 실현손익이 계산돼요</small></span><span class="home-link">입력</span></button></section>`:''}
     ${configured?checkCard():''}
     ${status.level==='ok'?statusHtml(status):''}`;
@@ -110,7 +117,7 @@ export function saleCostModal(state){
   const sales=(state.txns||[]).filter(t=>t.mode==='sell'&&t.costBasisUnknown);
   return modal('매도 원가 입력',`<p class="home-note">팔기 직전의 평균 매입단가를 넣어주세요. 증권사 앱의 매도 기록에서 확인할 수 있어요.</p>${loginNote('저장하려면 설정에서 Google 로그인이 필요해요. 로그인 전에는 이 기기에만 남아요.')}${sales.map((t,i)=>{
     const r=saleResult(t,state.saleCosts);
-    return `<div class="field"><label for="saleCost${i}">${esc(t.date)} · ${esc(t.name)} ${esc(t.qty)}주 · ${fM(Number(t.price),t.curr)}에 매도${r?` · 손익 ${fM(r.pnl,t.curr)}`:''}</label><input type="number" inputmode="decimal" min="0" step="any" id="saleCost${i}" data-sale-id="${esc(t.id)}" value="${esc(state.saleCosts?.[t.id]??'')}" placeholder="평균 매입단가 (${esc(t.curr)})"></div>`;
+    return `<div class="field"><label for="saleCost${i}">${esc(t.date)} · ${escName(t.name)} ${esc(t.qty)}주 · ${fM(Number(t.price),t.curr)}에 매도${r?` · 손익 ${fM(r.pnl,t.curr)}`:''}</label><input type="number" inputmode="decimal" min="0" step="any" id="saleCost${i}" data-sale-id="${esc(t.id)}" value="${esc(state.saleCosts?.[t.id]??'')}" placeholder="평균 매입단가 (${esc(t.curr)})"></div>`;
   }).join('')}<button class="mbtn mbtn-pri" id="saveSaleCosts">저장</button>`);
 }
 

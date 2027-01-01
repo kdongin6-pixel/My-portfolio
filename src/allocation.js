@@ -2,7 +2,7 @@
 import {S} from './state.js';
 import {valuation} from './portfolio-read.js';
 import {valuationCashKRW} from './settlement-value.js';
-import {esc} from './holdings-ui.js';
+import {esc,escName} from './holdings-ui.js';
 
 const GROUPS=[['USD','달러 주식','--mark-1'],['KRW','원화 주식','--mark-2'],['CASH','현금','--mark-3']];
 const W=350,UP=150,DOWN=84,TOP=26,BASE=TOP+UP;
@@ -59,7 +59,7 @@ function chart(groups){
     if(b.w>=10)place(b,`${sign(b.i.pct)}${Math.abs(b.i.pct).toFixed(1)}%`,b.up?b.y-7:b.y+b.h+16,13,' class="pct"');
   });
   const rect=(b,y,h,cls)=>`<rect${cls} x="${b.left.toFixed(2)}" y="${y.toFixed(2)}" width="${b.width.toFixed(2)}" height="${h.toFixed(2)}"/>`;
-  const shapes=bars.map(b=>`<g class="${b.i.pct===0?'flat':b.up?'up':'down'}"${b.i.id===undefined?'':` data-detail="${esc(b.i.id)}"`}><title>${esc(b.i.name)} 비중 ${b.i.share.toFixed(1)}%, 수익률 ${sign(b.i.pct)}${Math.abs(b.i.pct).toFixed(1)}%</title>${rect(b,b.y,b.h,' class="fill"')}${rect(b,b.up?b.y:b.y+b.h-2.5,2.5,'')}${b.labels}</g>`).join('');
+  const shapes=bars.map(b=>`<g class="${b.i.pct===0?'flat':b.up?'up':'down'}"${b.i.id===undefined?'':` data-detail="${esc(b.i.id)}"`}><title>${escName(b.i.name)} 비중 ${b.i.share.toFixed(1)}%, 수익률 ${sign(b.i.pct)}${Math.abs(b.i.pct).toFixed(1)}%</title>${rect(b,b.y,b.h,' class="fill"')}${rect(b,b.up?b.y:b.y+b.h-2.5,2.5,'')}${b.labels}</g>`).join('');
   let edge=0;const ends=groups.map(g=>edge+=g.share);
   const ticks=[...Array(100)].map((_,n)=>`<rect x="${(n*3.5+.5).toFixed(1)}" y="${ticksY.toFixed(1)}" width="2.5" height="20" style="fill:var(${groups[Math.max(0,ends.findIndex(e=>n+.5<=e+1e-6))].color})"/>`).join('');
   return `<svg class="alloc-chart" viewBox="0 0 ${W} ${(ticksY+20).toFixed(1)}" role="img" aria-label="종목별 비중과 수익률. 아래 목록에 같은 값이 있어요."><path d="M0 ${BASE}H${W}"/>${shapes}${ticks}</svg>`;
@@ -69,7 +69,7 @@ export function allocationHtml(state=S){
   const {groups}=allocation(state),byTag=state.wMode==='tag';
   const toggle=`<div class="filters" role="group" aria-label="묶는 방법">${[['stock','종목별'],['tag','태그별']].map(([id,label])=>`<button type="button" class="flt ${byTag===(id==='tag')?'on':''}" data-wmode="${id}" aria-pressed="${byTag===(id==='tag')}">${label}</button>`).join('')}</div>`;
   if(!groups.length)return `${toggle}<p class="empty">보유 종목이 없어요</p>`;
-  const row=(g,i)=>{const tag=i.id===undefined?'div':'button';return `<${tag} class="alloc-row"${i.id===undefined?'':` type="button" data-detail="${esc(i.id)}"`}><i style="background:var(${g.color})"></i><span class="alloc-name">${esc(i.name)}</span><span class="alloc-share">${i.share.toFixed(1)}%</span><span class="alloc-pnl ${tone(i.pnl??0)}">${i.pnl===null?(i.cash?'–':'원가 모름'):won(i.pnl)}</span></${tag}>`;};
+  const row=(g,i)=>{const tag=i.id===undefined?'div':'button';return `<${tag} class="alloc-row"${i.id===undefined?'':` type="button" data-detail="${esc(i.id)}"`}><i style="background:var(${g.color})"></i><span class="alloc-name">${escName(i.name)}</span><span class="alloc-share">${i.share.toFixed(1)}%</span><span class="alloc-pnl ${tone(i.pnl??0)}">${i.pnl===null?(i.cash?'–':'원가 모름'):won(i.pnl)}</span></${tag}>`;};
   return `${toggle}<section class="alloc paper-nums"><h2>어디서 벌고 있나 <small>폭은 비중, 높이는 수익률</small></h2>${chart(groups)}
     <p class="alloc-key">${groups.map(g=>`<span><i style="background:var(${g.color})"></i>${g.label} <b>${g.share.toFixed(1)}%</b></span>`).join('')}</p>
     ${groups.map(g=>`<div class="alloc-group" role="group" aria-label="${g.label}">${g.items.map(i=>row(g,i)).join('')}</div>`).join('')}</section>`;

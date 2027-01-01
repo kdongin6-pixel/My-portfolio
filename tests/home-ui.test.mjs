@@ -5,7 +5,7 @@ globalThis.localStorage={getItem:()=>null,setItem(){}};
 globalThis.document={visibilityState:'visible',addEventListener(){},querySelectorAll:()=>[],createElement:()=>({innerHTML:'',className:''})};
 const interval=globalThis.setInterval;globalThis.setInterval=()=>0;
 const {S}=await import('../src/state.js');
-const {syncStatus,liveToday,mirrorModal,saleCostModal,mkHome,homeSeries}=await import('../src/home-ui.js');
+const {syncStatus,liveToday,mirrorModal,saleCostModal,mkHome,homeSeries,moversSince}=await import('../src/home-ui.js');
 globalThis.setInterval=interval;
 
 const now=Date.parse('2026-12-31T03:00:00Z'),ago=h=>new Date(now-h*3600000).toISOString();
@@ -57,4 +57,13 @@ test('the index is compared only when it covers the whole period',()=>{
   const spy=[{date:'2026-12-01',close:100},{date:'2026-12-30',close:102}];
   assert.equal(homeSeries({...S,benchmark:{SPY:spy.slice(1)}}).market,null);
   assert.equal(Math.round(homeSeries({...S,benchmark:{SPY:spy}}).market.at(-1)),2);
+});
+test('movers name the record they compare with, and cut broker names lose only the dots on screen',()=>{
+  const now=new Date(2027,0,1,21);
+  assert.equal(moversSince([{since:'2026-12-31'}],now),'어젯밤 기록 이후, 주가 기준');
+  assert.equal(moversSince([{since:'2026-12-29'}],now),'12.29 기록 이후, 주가 기준');
+  assert.equal(moversSince([],now),'주가 기준');
+  const p=portfolio(new Date().toISOString());p.stocks[0].name='INVESCO QQQ...';p.snapshots[0].byStock={'INVESCO QQQ...':1000};
+  Object.assign(S,p);const html=mkHome().innerHTML;
+  assert.match(html,/<b>INVESCO QQQ<\/b>/);assert.match(html,/12\.30 기록 이후/);assert.equal(S.stocks[0].name,'INVESCO QQQ...');
 });

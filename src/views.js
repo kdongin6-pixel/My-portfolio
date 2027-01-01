@@ -9,7 +9,7 @@ import {getApiSecret} from './state.js';
 import {getGoogleClientId,getIdToken} from './auth.js';
 import {valuation,portfolioStatus} from './portfolio-read.js';
 import {valuationCashKRW} from './settlement-value.js';
-import {dataNotice,holdingCards,holdingDetail,esc,safeColor,saleResultText} from './holdings-ui.js';
+import {dataNotice,holdingCards,holdingDetail,esc,escName,safeColor,saleResultText} from './holdings-ui.js';
 import {filterHoldings,sortHoldings,HOLDING_SORTS} from './holdings-table.js';
 import {liveToday,periodStart,saleCostModal,mirrorModal} from './home-ui.js';
 import {periodReturn} from './returns.js';
@@ -335,7 +335,7 @@ export function mkTxn(){
     if(t.fee>0)detail+=` · 수수료 ${esc(t.fee)}`;
     if(t.mode==='sell')detail+=saleResultText(t,S.saleCosts);
     el.innerHTML=`<div class="txn-head">
-      <span class="txn-name paper-section-heading">${esc(t.name)}${t.acct?` <small>· ${t.acct==='메리츠증권'?'메리츠':esc(t.acct)}</small>`:''}</span>
+      <span class="txn-name paper-section-heading">${escName(t.name)}${t.acct?` <small>· ${t.acct==='메리츠증권'?'메리츠':esc(t.acct)}</small>`:''}</span>
       <span class="txn-date">${esc(t.date)} ${esc(t.time||'')}</span>
     </div>
     <div class="txn-det">${detail}</div>
@@ -360,7 +360,7 @@ export function mkModal(){
     const s=S.stocks.find(x=>x.id===S.modal.stockId);
     const c=S.cash[s?.acct]?.[s?.curr]||0;
     d.innerHTML=`<div class="modal">
-      <div class="modal-title">${S.modal.mode==='buy'?'매수 원장 기록':'매도 원장 기록'} - ${esc(s?.name)}<button class="modal-close" id="mc">×</button></div>
+      <div class="modal-title">${S.modal.mode==='buy'?'매수 원장 기록':'매도 원장 기록'} - ${escName(s?.name)}<button class="modal-close" id="mc">×</button></div>
       <div style="font-size:max(12px,.82em);color:var(--text-secondary);margin-bottom:10px">보유 현금: ${fM(c,s?.curr)}</div>
       <div class="field"><label>수량</label><input type="number" id="tq" placeholder="0" min="0"></div>
       <div class="field"><label>가격 (${esc(s?.curr)})</label><input type="number" id="tp" value="${esc(s?.cur)}" step="0.01"></div>
@@ -412,7 +412,7 @@ export function mkModal(){
       return `<button class="tag-pick ${on?'on':''}" style="background:${c}22;color:${c}" data-pick-tag="${esc(t)}">${esc(t)}</button>`;
     }).join('');
     d.innerHTML=`<div class="modal">
-      <div class="modal-title">${esc(s?.name)} 태그<button class="modal-close" id="mc">×</button></div>
+      <div class="modal-title">${escName(s?.name)} 태그<button class="modal-close" id="mc">×</button></div>
       <div class="tag-list">${tagBtns}</div>
       <div style="margin:14px 0 6px;font-size:max(12px,.85em);color:var(--accent);font-weight:700">새 태그 만들기</div>
       <div class="tag-manage">
@@ -427,7 +427,7 @@ export function mkModal(){
   }
 
   if(S.modal.type==="addJournal"){
-    const stockOpts=`<option value="">선택 안 함</option>`+S.stocks.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+    const stockOpts=`<option value="">선택 안 함</option>`+S.stocks.map(s=>`<option value="${esc(s.id)}">${escName(s.name)}</option>`).join('');
     const catOpts=Object.entries(JOURNAL_CATEGORIES).map(([k,v])=>`<option value="${k}">${stripEmoji(v.label)}</option>`).join('');
     const preStockId=S.modal.stockId||"";
     d.innerHTML=`<div class="modal">
@@ -575,7 +575,7 @@ export function mkAnalysis(){
   const risk=calcRiskBudget(stocks,{settled:{KRW:cashK}},S.rate,total);
   const stressTop=stress.rows.sort((a,b)=>a.loss-b.loss).slice(0,5).map(r=>`<div class="analysis-mini-card"><div class="analysis-mini-top"><b>${esc(r.ticker)}</b><b class="neg">${fP(r.shock*100)}</b></div><small>${esc(r.tag)} · 스트레스 손실 ₩${fK(Math.abs(r.loss))}</small></div>`).join('');
   const attributionHtml=attribution.rows.slice(0,6).map(r=>`<div class="analysis-mini-card"><div class="analysis-mini-top"><b>${esc(r.ticker||r.name)}</b><b class="${r.contribution>=0?'pos':'neg'}">${r.contribution>=0?'+':''}₩${fK(r.contribution)}</b></div><small>미실현 ${r.unrealized>=0?'+':''}₩${fK(r.unrealized)} · 실현 ${r.realized>=0?'+':''}₩${fK(r.realized)}</small></div>`).join('')||'<div class="analysis-empty">보유종목 데이터가 없습니다.</div>';
-  const dayAttrHtml=dayAttr.rows.slice(0,5).map(r=>`<div class="analysis-mini-card"><div class="analysis-mini-top"><b>${esc(r.name)}</b><b class="${r.change>=0?'pos':'neg'}">${r.change>=0?'+':''}₩${fK(r.change)}</b></div></div>`).join('')||'<div class="analysis-empty">비교 가능한 일별 스냅샷이 부족합니다.</div>';
+  const dayAttrHtml=dayAttr.rows.slice(0,5).map(r=>`<div class="analysis-mini-card"><div class="analysis-mini-top"><b>${escName(r.name)}</b><b class="${r.change>=0?'pos':'neg'}">${r.change>=0?'+':''}₩${fK(r.change)}</b></div></div>`).join('')||'<div class="analysis-empty">비교 가능한 일별 스냅샷이 부족합니다.</div>';
   const riskHtml=risk.checks.map(r=>`<div class="risk-budget-row"><div><b>${r.label}</b><small>${esc(r.detail)} · 기준 ${r.limit}%</small></div><div class="risk-budget-value ${r.status==='주의'?'neg':'pos'}">${r.value.toFixed(1)}%<span>${r.status}</span></div></div>`).join('');
   d.innerHTML=`<main class="analysis-wrap paper-screen-grid"><div class="analysis-hero paper-card"><div><h2 class="paper-section-heading">한눈에 보는 분석</h2><p>실제 저장된 스냅샷·현금흐름·태그·일지만 사용합니다.</p></div><span class="analysis-fresh">${latest?`기준 ${esc(latest.date)}`:'스냅샷 없음'}</span></div>
     <section class="analysis-section"><div class="analysis-section-title paper-section-heading">수익률</div><div class="analysis-grid three"><div class="analysis-metric"><small>시간가중수익률*</small><strong class="${(twr??0)>=0?'pos':'neg'}">${twr===null?'—':fP(twr)}</strong><span>${snaps.length}개 일별 스냅샷</span></div><div class="analysis-metric"><small>현재 총자산</small><strong>₩${fK(total)}</strong><span>주식 + 현금</span></div><div class="analysis-metric"><small>현금 비중</small><strong>${cashPct.toFixed(1)}%</strong><span>₩${fK(cashK)}</span></div></div><div class="analysis-note">* 입출금을 뺀 근사치입니다.${period?.estimated?` 기록에 없는 입출금 ${period.estimated}일은 추정해 뺐습니다.`:''}${period?.skipped?` 기록이 맞지 않는 ${period.skipped}일은 계산에서 뺐습니다.`:''}</div></section>
