@@ -731,3 +731,8 @@ body{font-weight:400}button{color:var(--text)}b,strong,h1,h2,h3,h4,h5,h6,button{
 .cal-grid>button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}.ev-dots{display:flex;gap:4px;margin-top:6px}
 .ev{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--text)}.ev.dividend{background:transparent;border:2px solid var(--text)}.ev.fomc{border-radius:1px;background:var(--text-tertiary)}
 .home-row b>.ev{margin-right:8px;vertical-align:1px}.cal-key{display:flex;gap:16px;margin-top:12px;font-size:max(12px,.87rem);color:var(--text-secondary)}.cal-key .ev{margin-right:6px}
+/* Checkup screen and the plan box in stock detail */
+.drift{padding:12px 0;border-top:1px solid var(--border)}.drift p{display:flex;justify-content:space-between;gap:12px}.drift p b{font-weight:500;overflow-wrap:anywhere}.drift p span{flex:none;font-weight:600}.drift p .pos{color:var(--gain)}.drift p .neg{color:var(--loss)}
+.drift small{display:block;font-size:max(12px,.87rem);color:var(--text-tertiary)}.drift dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.drift dt{font-size:max(12px,.8rem);color:var(--text-secondary)}.drift dd{margin:0;font-weight:500}
+.plan-box{padding:12px}.plan-box h3{display:flex;justify-content:space-between;align-items:baseline;font-size:1rem;font-weight:600}.plan-box dl{margin-top:4px}.plan-box dl div{padding:6px 0}.plan-box dt{font-size:max(12px,.87rem);color:var(--text-secondary)}.plan-box dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.field textarea{width:100%;font:inherit}

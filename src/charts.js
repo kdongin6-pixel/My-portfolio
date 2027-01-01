@@ -3,6 +3,7 @@
 // ═══════════════════════════════════════════
 import {S} from './state.js';
 import {fK,fP} from './helpers.js';
+import {amountsHidden} from './privacy.js';
 import {displayKst} from './portfolio-read.js';
 import {homeSeries} from './home-ui.js';
 
@@ -68,10 +69,10 @@ export function drawTrend(){
       fill:true,tension:0,pointRadius:totals.length<=14?3:0,pointHoverRadius:5,borderWidth:2
     }]},options:{
       responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`₩${fK(c.parsed.y)}`}}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>amountsHidden()?'•••':`₩${fK(c.parsed.y)}`}}},
       scales:{
         x:{ticks:{color:LABEL,maxTicksLimit:4,maxRotation:0,font:{size:12}},grid:{display:false}},
-        y:{ticks:{color:LABEL,font:{size:12},maxTicksLimit:5,callback:v=>v>=1e8?(v/1e8).toFixed(2)+"억":Math.round(v/1e4).toLocaleString("ko-KR")+"만"},grid:{color:GRID}}
+        y:{ticks:{color:LABEL,font:{size:12},maxTicksLimit:5,callback:v=>amountsHidden()?'':v>=1e8?(v/1e8).toFixed(2)+"억":Math.round(v/1e4).toLocaleString("ko-KR")+"만"},grid:{color:GRID}}
       }
     }});
     _chartInstances.push(_c1);

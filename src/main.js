@@ -3,10 +3,12 @@
 // ═══════════════════════════════════════════
 import {S,load,getApiUrl,getApiSecret} from './state.js';
 import {render} from './render.js';
+import {startPrivacy} from './privacy.js';
 import {loadFromCloud,scheduleAutoRefresh,loadMarketData} from './cloud.js';
 import {shouldSkipBackgroundRefresh} from './background-refresh.js';
 
 load();
+startPrivacy(document.getElementById('app'));
 // Auto-open settings if API URL/secret is not configured yet
 if(!getApiUrl()||!getApiSecret()){S.modal={type:"settings"};}
 render();

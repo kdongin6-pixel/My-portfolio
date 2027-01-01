@@ -15,6 +15,8 @@ import {liveToday,periodStart,saleCostModal,mirrorModal} from './home-ui.js';
 import {periodReturn} from './returns.js';
 import {allocationHtml} from './allocation.js';
 import {targetHtml,EXTRA_MODALS} from './extras-ui.js';
+import {planBox,CHECKUP_MODALS} from './checkup-ui.js';
+import {amountsHidden} from './privacy.js';
 import {getAnthropicKey,getShotFiles} from './vision.js';
 import {analysisTag,calcStress,calcPerformanceAttribution,calcDayAttribution,calcRiskBudget,RISK_BUDGETS} from './intelligence.js';
 
@@ -22,13 +24,14 @@ const navIcons={home:'<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',list:'<path d="
 const navIcon=name=>`<svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${navIcons[name]}</svg>`;
 const barIcon=path=>`<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
 const drawerToggle=`<button class="drawer-toggle" id="drawerToggle" aria-label="메뉴 열기" aria-expanded="false" aria-controls="drawer">${barIcon('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>')}</button>`;
+const hideButton=()=>{const on=amountsHidden();return `<button type="button" class="sync-btn" id="btnHide" aria-pressed="${on}" aria-label="금액 가리기">${barIcon(`<path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>${on?'<path d="M4 20 20 4"/>':''}`)}</button>`;};
 const screenTitle=()=>S.tab==='home'?new Intl.DateTimeFormat('ko-KR',{month:'long',day:'numeric'}).format(new Date()):NAV.find(inMenu)?.label||'포트폴리오';
 export const tableUI={query:''};
 
 export function mkHdr(){
   if(S.tab==='broker'){
     const d=document.createElement('div');d.className='hdr';
-    d.innerHTML='<div class="hdr-row1"><h1 class="hdr-title">자산</h1>'+drawerToggle+'</div><p class="broker-meta">사용자 원장과 분리된 증권사 REST 조회</p>';
+    d.innerHTML='<div class="hdr-row1"><h1 class="hdr-title">자산</h1>'+hideButton()+drawerToggle+'</div><p class="broker-meta">사용자 원장과 분리된 증권사 REST 조회</p>';
     return d;
   }
 
@@ -36,6 +39,7 @@ export function mkHdr(){
   d.innerHTML=`
     <div class="hdr-row1">
       <h1 class="hdr-title">${screenTitle()}</h1><span id="cloudBadge" aria-label="연결 상태">●</span>
+      ${hideButton()}
       <button class="sync-btn" id="btnSync" aria-label="새로 조회">${barIcon('<path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v4h-4"/>')}</button>
       ${drawerToggle}
     </div>
@@ -47,7 +51,7 @@ export function mkHdr(){
 // Four menus; each opens its first screen and the rest are switched inside the page.
 export const NAV=[
   {label:'홈',icon:'home',tabs:[['home','홈']]},
-  {label:'자산',icon:'list',tabs:[['list','종목'],['chart','비중'],['broker','실계좌']]},
+  {label:'자산',icon:'list',tabs:[['list','종목'],['chart','비중'],['checkup','점검'],['broker','실계좌']]},
   {label:'분석',icon:'trend',tabs:[['trend','추이'],['analysis','손익·위험'],['review','돌아보기'],['calendar','캘린더'],['benchmark','시장 비교'],['market','시장']]},
   {label:'기록',icon:'journal',tabs:[['txn','거래'],['isa','모으기'],['income','배당·세금'],['journal','일지']]}
 ];
@@ -350,10 +354,11 @@ export function mkTxn(){
 // ═══════════════════════════════════════════
 export function mkModal(){
   const d=document.createElement("div");d.className="modal-bg";d.id="mbg";
-  if(S.modal.type==="stockDetail"||S.modal.type==="stockAction"){const s=S.stocks.find(x=>x.id===S.modal.stockId);if(s)d.innerHTML=paperModal(holdingDetail(S,s)).replace('paper-button" id="actBuy"','paper-button paper-button-accent" id="actBuy"');return d;}
+  if(S.modal.type==="stockDetail"||S.modal.type==="stockAction"){const s=S.stocks.find(x=>x.id===S.modal.stockId);if(s)d.innerHTML=paperModal(holdingDetail(S,s,planBox(s))).replace('paper-button" id="actBuy"','paper-button paper-button-accent" id="actBuy"');return d;}
 
   if(S.modal.type==="saleCosts"){d.innerHTML=paperModal(saleCostModal(S));return d;}
   if(EXTRA_MODALS[S.modal.type]){d.innerHTML=paperModal(EXTRA_MODALS[S.modal.type]());return d;}
+  if(CHECKUP_MODALS[S.modal.type]){d.innerHTML=paperModal(CHECKUP_MODALS[S.modal.type]());return d;}
   if(S.modal.type==="mirrorPending"){d.innerHTML=paperModal(mirrorModal(S));return d;}
   if(S.modal.type==="exportText"){d.innerHTML=paperModal(`<div class="modal" role="dialog" aria-modal="true" aria-label="분석용 잔고 복사" tabindex="-1"><button id="mc" class="modal-close" aria-label="닫기">×</button><p>클립보드 접근이 차단되었습니다. 아래 텍스트를 직접 선택해 복사하세요.</p><textarea readonly aria-label="분석용 잔고" rows="14">${esc(S.modal.text)}</textarea><button id="mc2" class="mbtn mbtn-pri">닫기</button></div>`);return d;}
   if(S.modal.type==="trade"){
